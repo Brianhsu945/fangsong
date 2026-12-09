@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>放鬆一下</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="放鬆一下">
+<meta name="theme-color" content="#0d2b3e">
+<style>
+:root{color-scheme:dark;--bg:#0d2b3e;--deep:#081c29;--ink:#eaf6f4;--soft:#9cc3cc;--coral:#ff8a73;--glass:#7fd6c2;--card:#16405a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,var(--bg),var(--deep));color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+header{padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-size:24px;letter-spacing:-.01em;font-weight:700}
+nav{display:flex;gap:6px;background:rgba(255,255,255,.07);padding:4px;border-radius:999px;overflow-x:auto;max-width:100%}
+nav button{border:0;background:none;color:var(--soft);font:inherit;font-size:15px;padding:9px 12px;border-radius:999px;cursor:pointer;min-height:40px;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--ink);color:var(--deep);font-weight:700}
+main{flex:1;position:relative;min-height:0}
+[hidden]{display:none!important}
+section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center}
+.hint{color:var(--soft);font-size:15px;margin:2px 16px 8px;text-align:center}
+.big{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums}
+#bub{flex:1;width:100%;position:relative}
+#bub canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#bubScore{position:absolute;top:6px;left:0;right:0;text-align:center;pointer-events:none}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(92vw,440px);margin-top:6px}
+.c{aspect-ratio:1;border:0;border-radius:14px;background:var(--card);cursor:pointer;padding:0;position:relative;transition:transform .25s,background .25s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.c::after{content:"";position:absolute;inset:30%;border-radius:50%;border:2px dashed rgba(255,255,255,.18)}
+.c.up{background:#eaf6f4;transform:scale(1.03)}.c.up::after,.c.done::after{display:none}
+.c.done{background:#d4f2ea;opacity:.55}
+.c svg{width:62%;height:62%;display:none;margin:auto}
+.c.up svg,.c.done svg{display:block}
+.row{display:flex;gap:14px;align-items:center;margin-top:14px;color:var(--soft)}
+.btn{border:0;background:var(--coral);color:#2b0d07;font:inherit;font-weight:700;padding:10px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.btn.ghost{background:rgba(255,255,255,.1);color:var(--ink)}
+#win{color:var(--glass);font-weight:700;min-height:24px;margin-top:8px}
+#ring{flex:1;width:100%;display:grid;place-items:center;position:relative}
+#orb{width:min(60vw,46vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bff0e4,var(--glass) 45%,#2f8f8a);transform:scale(.45);box-shadow:0 0 80px rgba(127,214,194,.35);display:grid;place-items:center}
+#orbTxt{font-size:26px;font-weight:800;color:#06303a;transform:scale(2.2)}
+#cnt{position:absolute;bottom:10px;color:var(--soft)}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(86vw,360px);aspect-ratio:1;margin-top:6px;background:rgba(255,255,255,.06);padding:8px;border-radius:18px}
+.t{border:0;border-radius:12px;font:inherit;font-size:clamp(28px,9vw,44px);font-weight:800;color:#06303a;cursor:pointer;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18);transition:transform .15s}
+.t:active{transform:scale(.96)}
+.t.e{visibility:hidden}
+#mand{width:min(88vw,52vh);aspect-ratio:1;margin-top:4px}
+#mand svg{width:100%;height:100%}
+#mand [data-p]{cursor:pointer;stroke:#0d2b3e;stroke-width:1.2;transition:fill .25s}
+#pal{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;padding:0 16px}
+#pal button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+#pal button.on{border-color:#fff;transform:scale(1.12)}
+#off{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(8,28,41,.92);color:var(--glass);border:1px solid rgba(127,214,194,.4);padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;z-index:9}
+#off.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.c{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>放鬆一下</h1>
+  <nav role="tablist">
+    <button data-t="bubbles" aria-selected="true">泡泡</button>
+    <button data-t="cards" aria-selected="false">翻牌</button>
+    <button data-t="breath" aria-selected="false">呼吸</button>
+    <button data-t="slide" aria-selected="false">拼圖</button>
+    <button data-t="paint" aria-selected="false">塗色</button>
+  </nav>
+</header>
+<main>
+  <section id="bubbles">
+    <div id="bub"><canvas id="cv"></canvas><div id="bubScore"><div class="big" id="bs">0</div><div class="hint">輕輕戳破浮上來的泡泡</div></div></div>
+  </section>
+  <section id="cards" hidden>
+    <p class="hint">翻兩張，一樣就消掉。不計時，慢慢來。</p>
+    <div id="grid"></div>
+    <div id="win"></div>
+    <div class="row"><span>已翻 <b id="moves">0</b> 次</span><button class="btn ghost" id="again">重新洗牌</button></div>
+  </section>
+  <section id="breath" hidden>
+    <p class="hint">跟著圓圈：變大時吸氣，停一下，變小時慢慢吐氣</p>
+    <div id="ring"><div id="orb"><span id="orbTxt">開始</span></div><div id="cnt">點圓圈開始</div></div>
+  </section>
+  <section id="slide" hidden>
+    <p class="hint">點空格旁邊的方塊移動，排回 1 到 8</p>
+    <div id="board"></div>
+    <div id="sWin" style="color:var(--glass);font-weight:700;min-height:24px;margin-top:8px"></div>
+    <div class="row"><span>移動 <b id="sMv">0</b> 步</span><button class="btn ghost" id="sNew">重新打亂</button></div>
+  </section>
+  <section id="paint" hidden>
+    <p class="hint">選一個顏色，點花瓣塗上去</p>
+    <div id="mand"></div>
+    <div id="pal"></div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="pClr">全部清掉</button></div>
+  </section>
+</main>
+<div id="off" role="status"></div>
+
+<script>
+{
+const tabs=document.querySelectorAll('nav button');
+let cur='bubbles';
+function show(t){cur=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
+  if(t==='bubbles')fit(); if(t!=='breath')stopBreath();}
+tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+
+/* ---------- 泡泡 ---------- */
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),bs=document.getElementById('bs');
+let W=0,H=0,bubs=[],pops=[],score=0,last=0;
+const cols=['#7fd6c2','#9fd3ff','#ffb4a3','#ffe29a','#c9b8ff'];
+function fit(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);}
+const ro=new ResizeObserver(fit);ro.observe(cv);
+function add(y){const r=18+Math.random()*30;bubs.push({x:r+Math.random()*(W-2*r),y:y??H+r,r,v:.35+Math.random()*.6,w:Math.random()*6,c:cols[Math.random()*cols.length|0]});}
+function draw(b){const g=ctx.createRadialGradient(b.x-b.r*.35,b.y-b.r*.35,b.r*.1,b.x,b.y,b.r);
+  g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(.35,b.c+'66');g.addColorStop(1,b.c+'cc');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.stroke();}
+function loop(t){const dt=Math.min(50,t-last)/16;last=t;
+  if(cur==='bubbles'&&W){ctx.clearRect(0,0,W,H);
+    if(bubs.length<14&&Math.random()<.04*dt)add();
+    bubs.forEach(b=>{b.y-=b.v*dt;b.w+=.03*dt;b.x+=Math.sin(b.w)*.4;draw(b);});
+    bubs=bubs.filter(b=>b.y>-b.r);
+    pops.forEach(p=>{p.a-=.04*dt;p.r+=1.6*dt;ctx.strokeStyle=`rgba(255,255,255,${Math.max(0,p.a)})`;ctx.lineWidth=2;
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(p.x+Math.cos(a)*p.r*.6,p.y+Math.sin(a)*p.r*.6);ctx.lineTo(p.x+Math.cos(a)*p.r,p.y+Math.sin(a)*p.r);ctx.stroke();}});
+    pops=pops.filter(p=>p.a>0);}
+  requestAnimationFrame(loop);}
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  for(let i=bubs.length-1;i>=0;i--){const b=bubs[i];if((b.x-x)**2+(b.y-y)**2<(b.r+10)**2){bubs.splice(i,1);pops.push({x:b.x,y:b.y,r:b.r,a:1});score++;bs.textContent=score;
+    if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}break;}}});
+fit();for(let i=0;i<8;i++)add(H*.3+Math.random()*H*.7);
+requestAnimationFrame(t=>{last=t;loop(t)});
+
+/* ---------- 翻牌 ---------- */
+const shapes=[
+ '<circle cx="50" cy="50" r="34" fill="#ff8a73"/>',
+ '<rect x="18" y="18" width="64" height="64" rx="10" fill="#4aa3df"/>',
+ '<path d="M50 12 88 84H12Z" fill="#f2b631"/>',
+ '<path d="M50 10l11 25 27 3-20 18 6 27-24-14-24 14 6-27-20-18 27-3z" fill="#9b7be0"/>',
+ '<path d="M50 86C10 60 12 24 34 22c9-1 14 5 16 10 2-5 7-11 16-10 22 2 24 38-16 64z" fill="#e2566f"/>',
+ '<path d="M62 14a38 38 0 1 0 24 58A30 30 0 0 1 62 14z" fill="#2f8f8a"/>',
+ '<path d="M50 8 86 50 50 92 14 50z" fill="#3c6fd1"/>',
+ '<g fill="#e98bb5"><circle cx="50" cy="28" r="16"/><circle cx="72" cy="50" r="16"/><circle cx="50" cy="72" r="16"/><circle cx="28" cy="50" r="16"/></g><circle cx="50" cy="50" r="11" fill="#f7c948"/>'];
+const grid=document.getElementById('grid'),mv=document.getElementById('moves'),win=document.getElementById('win');
+let open=[],moves=0,done=0,lock=false;
+function deal(){const d=[...shapes.keys(),...shapes.keys()];
+  for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]];}
+  grid.innerHTML=d.map(k=>`<button class="c" data-k="${k}" aria-label="卡片"><svg viewBox="0 0 100 100">${shapes[k]}</svg></button>`).join('');
+  open=[];moves=0;done=0;lock=false;mv.textContent=0;win.textContent='';}
+grid.onclick=e=>{const c=e.target.closest('.c');if(!c||lock||c.classList.contains('up')||c.classList.contains('done'))return;
+  c.classList.add('up');open.push(c);
+  if(open.length===2){moves++;mv.textContent=moves;const[a,b]=open;
+    if(a.dataset.k===b.dataset.k){setTimeout(()=>{a.className=b.className='c done';open=[];done++;
+      if(done===shapes.length)win.textContent=`全部配對完成！共翻 ${moves} 次，做得很好`;},350);}
+    else{lock=true;setTimeout(()=>{a.classList.remove('up');b.classList.remove('up');open=[];lock=false;},800);}}};
+document.getElementById('again').onclick=deal;deal();
+
+/* ---------- 呼吸 ---------- */
+const orb=document.getElementById('orb'),ot=document.getElementById('orbTxt'),cnt=document.getElementById('cnt');
+const steps=[['吸氣',4,1],['停住',2,1],['吐氣',6,.45]];
+let bt=null,rounds=0,on=false;
+function phase(i){const[w,s,sc]=steps[i];ot.textContent=w;orb.style.transition=`transform ${s}s ease-in-out`;orb.style.transform=`scale(${sc})`;
+  ot.style.transform=`scale(${1/sc})`;
+  if(i===0){rounds++;cnt.textContent=`第 ${rounds} 輪　點圓圈可暫停`;}
+  bt=setTimeout(()=>phase((i+1)%3),s*1000);}
+function stopBreath(){clearTimeout(bt);on=false;orb.style.transition='transform .6s';orb.style.transform='scale(.45)';ot.style.transform='scale(2.2)';ot.textContent='開始';cnt.textContent=rounds?`已完成 ${rounds} 輪，點圓圈繼續`:'點圓圈開始';}
+orb.onclick=()=>{if(on){stopBreath();return;}on=true;phase(0);};
+
+/* ---------- 拼圖 ---------- */
+const board=document.getElementById('board'),sMv=document.getElementById('sMv'),sWin=document.getElementById('sWin');
+const tc=['#ffb4a3','#ffd49a','#fff09a','#c8f0a0','#9fe3cf','#9fd3ff','#b9b8ff','#f2b8e6'];
+let tiles=[],sm=0;
+const nb=i=>[i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].filter(j=>j>=0&&j<9);
+function sNew(){tiles=[1,2,3,4,5,6,7,8,0];let e=8,prev=-1;
+  for(let k=0;k<120;k++){const o=nb(e).filter(j=>j!==prev),j=o[Math.random()*o.length|0];[tiles[e],tiles[j]]=[tiles[j],tiles[e]];prev=e;e=j;}
+  if(tiles.every((v,i)=>v===(i+1)%9))return sNew();
+  sm=0;sMv.textContent=0;sWin.textContent='';sDraw();}
+function sDraw(){board.innerHTML=tiles.map((v,i)=>`<button class="t${v?'':' e'}" data-i="${i}" style="background:${v?tc[v-1]:'none'}">${v||''}</button>`).join('');}
+board.onclick=e=>{const b=e.target.closest('.t');if(!b||sWin.textContent)return;const i=+b.dataset.i,z=tiles.indexOf(0);
+  if(!nb(z).includes(i))return;[tiles[i],tiles[z]]=[tiles[z],tiles[i]];sm++;sMv.textContent=sm;sDraw();
+  if(tiles.every((v,k)=>v===(k+1)%9))sWin.textContent=`完成了！用了 ${sm} 步`;};
+document.getElementById('sNew').onclick=sNew;sNew();
+
+/* ---------- 塗色 ---------- */
+const pc=['#ff8a73','#ffd166','#7fd6c2','#6fb7ff','#b39cff','#ff9ec7','#a8e06a','#ffffff'];
+let pick=pc[0];
+const ring=(n,r,rx,ry,off=0)=>Array.from({length:n},(_,i)=>`<ellipse data-p cx="0" cy="${-r}" rx="${rx}" ry="${ry}" fill="#1c4a66" transform="rotate(${i*360/n+off})"/>`).join('');
+const dots=(n,r,s,off=0)=>Array.from({length:n},(_,i)=>{const a=(i*360/n+off)*Math.PI/180;return `<circle data-p cx="${(Math.sin(a)*r).toFixed(1)}" cy="${(-Math.cos(a)*r).toFixed(1)}" r="${s}" fill="#1c4a66"/>`}).join('');
+document.getElementById('mand').innerHTML=`<svg viewBox="-100 -100 200 200">
+ ${ring(24,80,8,16,7.5)}${dots(24,93,5)}${ring(16,60,10,20)}${ring(16,60,6,12,11.25)}${ring(10,38,10,20)}${dots(10,22,6,18)}
+ <circle data-p r="13" fill="#1c4a66"/></svg>`;
+const pal=document.getElementById('pal');
+pal.innerHTML=pc.map((c,i)=>`<button data-c="${c}" style="background:${c}" class="${i?'':'on'}" aria-label="顏色"></button>`).join('');
+pal.onclick=e=>{const b=e.target.closest('button');if(!b)return;pick=b.dataset.c;pal.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};
+document.getElementById('mand').onclick=e=>{const p=e.target.closest('[data-p]');if(p)p.setAttribute('fill',pick);};
+document.getElementById('pClr').onclick=()=>document.querySelectorAll('#mand [data-p]').forEach(p=>p.setAttribute('fill','#1c4a66'));
+}
+
+/* ---------- 離線存檔 ---------- */
+{
+const off=document.getElementById('off');
+function tip(s){off.textContent=s;off.classList.add('show');setTimeout(()=>off.classList.remove('show'),5000);}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+    tip(navigator.onLine?'✓ 已存到手機，可離線使用':'✓ 離線模式');
+  }).catch(()=>tip('這個瀏覽器不支援離線使用'));
+}else tip('這個瀏覽器不支援離線使用');
+}
+</script>
+</body>
+</html>

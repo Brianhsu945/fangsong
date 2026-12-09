@@ -18,8 +18,8 @@ html,body{height:100%}
 body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,var(--bg),var(--deep));color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 header{padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 h1{margin:0;font-size:24px;letter-spacing:-.01em;font-weight:700}
-nav{display:flex;gap:6px;background:rgba(255,255,255,.07);padding:4px;border-radius:999px;overflow-x:auto;max-width:100%}
-nav button{border:0;background:none;color:var(--soft);font:inherit;font-size:15px;padding:9px 10px;border-radius:999px;cursor:pointer;min-height:40px;white-space:nowrap}
+nav{display:flex;gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:999px;overflow-x:auto;max-width:100%}
+nav button{border:0;background:none;color:var(--soft);font:inherit;font-size:14px;padding:9px 6px;border-radius:999px;cursor:pointer;min-height:40px;white-space:nowrap}
 nav button[aria-selected=true]{background:var(--ink);color:var(--deep);font-weight:700}
 main{flex:1;position:relative;min-height:0}
 [hidden]{display:none!important}
@@ -54,16 +54,45 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #pal{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px;padding:0 16px}
 #pal button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer}
 #pal button.on{border-color:#fff;transform:scale(1.12)}
-#rack{display:flex;flex-direction:column;align-items:center;gap:26px;margin-top:22px}
-.rk{display:flex;justify-content:center;gap:min(3.2vw,14px)}
-.tb{width:min(12vw,50px);aspect-ratio:1/3.2;display:flex;flex-direction:column-reverse;border:2px solid rgba(234,246,244,.5);border-top:0;border-radius:0 0 24px 24px;background:rgba(255,255,255,.05);padding:0;overflow:hidden;cursor:pointer;transition:transform .18s,border-color .3s}
-.tb i{display:block;height:25%;flex:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.22)}
-.tb.sel{transform:translateY(-16px);border-color:#fff}
-.tb.ok{border-color:var(--glass)}
-#sort .row{flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+.hd{display:flex;justify-content:space-between;align-items:center;width:100%}
+#upd{border:1px solid rgba(255,255,255,.18);background:none;color:var(--soft);font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer;min-height:32px}
+#rack{--bw:min(11vw,46px);--bh:min(calc(var(--bw)*2.5),calc((100vh - 360px)/var(--rows) - 22px));display:flex;justify-content:center;align-items:stretch;gap:min(3.4vw,16px);margin-top:16px}
+.col{display:flex;flex-direction:column;gap:22px;justify-content:space-between}
+.shelf{display:flex;gap:min(2.6vw,12px);align-items:flex-end;padding:0 5px;border-bottom:6px solid #b98a5e;border-radius:0 0 4px 4px}
+.bt{position:relative;width:var(--bw);height:var(--bh);padding:0;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:transform .3s ease;transform-origin:50% 50%}
+.bt .nk{display:block;width:52%;height:9px;border:2px solid rgba(234,246,244,.55);border-bottom:0;border-radius:4px 4px 0 0;flex:none}
+.bt .bd{flex:1;width:100%;min-height:0;border:2px solid rgba(234,246,244,.55);border-radius:12px 12px 14px 14px;overflow:hidden;display:flex;flex-direction:column-reverse;background:rgba(255,255,255,.05);position:relative}
+.bt .bd::after{content:"";position:absolute;left:13%;top:6%;width:13%;height:72%;border-radius:9px;background:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,0));pointer-events:none}
+.bt i{display:block;flex:none;width:100%;transition:height .5s linear;background-image:radial-gradient(rgba(255,255,255,.3) 1px,transparent 1.3px),radial-gradient(rgba(0,0,0,.16) 1px,transparent 1.3px);background-size:5px 5px,7px 7px;background-position:0 0,2px 3px}
+.bt.sel{transform:translateY(-14px)}
+.bt.sel .nk,.bt.sel .bd{border-color:#fff}
+.bt.ok .nk,.bt.ok .bd{border-color:var(--glass)}
+.bt.ok .nk{background:var(--glass)}
+.bt.ok{cursor:default}
+.bt i.go{box-shadow:inset 0 0 0 2.5px #fff;filter:brightness(1.12)}
+@keyframes no{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bt.no{animation:no .28s}
+.bt.big{width:calc(var(--bw)*1.3);height:auto;align-self:stretch;margin-bottom:6px}
+.bt.big .nk{width:58%}
+.bt.big .bd{border-radius:14px 14px 22px 22px}
+.bt.fly{z-index:5;transition:transform .35s ease}
+#strm{position:fixed;display:none;width:5px;border-radius:3px;z-index:4;pointer-events:none;transition:height .16s linear}
+#sort .row{flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
 #sort .btn{padding:10px 14px}
-#tInfo{color:var(--soft);margin-top:14px}
-#tWin{color:var(--glass);font-weight:700;min-height:24px;margin-top:6px;text-align:center}
+#tInfo{color:var(--soft);margin-top:12px}
+#tWin{color:var(--glass);font-weight:700;min-height:24px;margin-top:4px;text-align:center}
+#snTop{display:flex;gap:22px;align-items:baseline;color:var(--soft);margin-top:2px}
+#snTop b{color:var(--ink);font-size:26px;font-variant-numeric:tabular-nums}
+#sv{margin-top:8px;border-radius:14px;touch-action:none;display:block}
+#snMsg{color:var(--glass);font-weight:700;min-height:24px;margin-top:6px;text-align:center}
+#snake{touch-action:none}
+#snCtl{display:flex;align-items:center;justify-content:space-between;width:min(92vw,440px);margin-top:6px}
+#snBtns{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+#joy{width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.14);position:relative;touch-action:none;flex:none}
+#joy::before{content:"▲";position:absolute;top:5px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,.3)}
+#joy::after{content:"▼";position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,.3)}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eaf6f4,#7fd6c2 70%);box-shadow:0 4px 12px rgba(0,0,0,.35);transition:transform .12s}
+#joy.on #knob{transition:none}
 #off{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(8,28,41,.92);color:var(--glass);border:1px solid rgba(127,214,194,.4);padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;z-index:9}
 #off.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.c{transition:none}}
@@ -71,14 +100,15 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 </head>
 <body>
 <header>
-  <h1>放鬆一下</h1>
+  <div class="hd"><h1>放鬆一下</h1><button id="upd">檢查更新</button></div>
   <nav role="tablist">
     <button data-t="bubbles" aria-selected="true">泡泡</button>
     <button data-t="cards" aria-selected="false">翻牌</button>
     <button data-t="breath" aria-selected="false">呼吸</button>
     <button data-t="slide" aria-selected="false">拼圖</button>
     <button data-t="paint" aria-selected="false">塗色</button>
-    <button data-t="sort" aria-selected="false">倒色</button>
+    <button data-t="sort" aria-selected="false">倒沙</button>
+    <button data-t="snake" aria-selected="false">貪吃蛇</button>
   </nav>
 </header>
 <main>
@@ -107,8 +137,17 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     <div id="pal"></div>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="pClr">全部清掉</button></div>
   </section>
+  <section id="snake" hidden>
+    <div id="snTop"><span>吃了 <b id="snS">0</b> 顆</span><span>最多 <b id="snB">0</b> 顆</span></div>
+    <canvas id="sv"></canvas>
+    <div id="snMsg"></div>
+    <div id="snCtl">
+      <div id="snBtns"><button class="btn" id="snGo">開始</button><button class="btn ghost" id="snSp">速度：慢</button></div>
+      <div id="joy" aria-label="搖桿"><div id="knob"></div></div>
+    </div>
+  </section>
   <section id="sort" hidden>
-    <p class="hint">點一個瓶子，再點另一個，把最上面的顏色倒過去。<br>同色才能疊，每瓶都變成同一色就完成。</p>
+    <p class="hint">點一個瓶子，再點另一個，把最上面的沙倒過去。<br>小瓶只能疊同色；中間大瓶什麼顏色都能放。</p>
     <div id="rack"></div>
     <div id="tInfo">已倒 <b id="tMv">0</b> 次</div>
     <div id="tWin"></div>
@@ -121,6 +160,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
   </section>
 </main>
 <div id="off" role="status"></div>
+<div id="strm"></div>
 
 <script>
 {
@@ -128,7 +168,8 @@ const tabs=document.querySelectorAll('nav button');
 let cur='bubbles';
 function show(t){cur=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
-  if(t==='bubbles')fit(); if(t!=='breath')stopBreath();}
+  if(t==='bubbles')fit(); if(t!=='breath')stopBreath();
+  if(t==='sort')tDraw(); if(t==='snake')snFit();else snPause();}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
 
 /* ---------- 泡泡 ---------- */
@@ -221,60 +262,151 @@ pal.onclick=e=>{const b=e.target.closest('button');if(!b)return;pick=b.dataset.c
 document.getElementById('mand').onclick=e=>{const p=e.target.closest('[data-p]');if(p)p.setAttribute('fill',pick);};
 document.getElementById('pClr').onclick=()=>document.querySelectorAll('#mand [data-p]').forEach(p=>p.setAttribute('fill','#1c4a66'));
 
-/* ---------- 倒色 ---------- */
-const sc=['#ff8a73','#ffd166','#7fd6c2','#6fb7ff','#b39cff','#ff9ec7','#a8e06a'];
+/* ---------- 倒沙 ---------- */
+const sc=['#ff6f61','#ffd24d','#7ed957','#4db8ff','#7a6bff','#ff8fd0','#f2e9d8'];
 const CAP=4;
-const rack=document.getElementById('rack'),tMv=document.getElementById('tMv'),tWin=document.getElementById('tWin'),tLv=document.getElementById('tLv');
-let tubes=[],tStart=[],tHist=[],tSel=-1,tm=0,nCol=5;
+/* col 顏色數、per 每色幾格、rows 幾層架子、side 每層每邊幾瓶、big 大瓶容量 */
+const LV=[{name:'入門',col:6,per:4,rows:2,side:2,big:8},{name:'進階',col:7,per:8,rows:4,side:2,big:12}];
+const rack=document.getElementById('rack'),tMv=document.getElementById('tMv'),tWin=document.getElementById('tWin'),tLv=document.getElementById('tLv'),strm=document.getElementById('strm');
+let lv=0,tubes=[],tStart=[],tHist=[],tSel=-1,tm=0,tBusy=false,tWon=false;
+const capOf=(ts,i)=>i===ts.length-1?LV[lv].big:CAP;
 const tTop=t=>t[t.length-1];
 const tRun=t=>{let n=0;for(let i=t.length-1;i>=0&&t[i]===tTop(t);i--)n++;return n;};
-const tOk=(a,b)=>a.length>0&&b.length<CAP&&(!b.length||tTop(b)===tTop(a));
-const tDone=ts=>ts.every(t=>!t.length||(t.length===CAP&&t.every(c=>c===t[0])));
+/* 小瓶：空的或頂端同色才能倒進去；大瓶（最後一個）：什麼顏色都能放 */
+const tOk=(ts,i,j)=>{const a=ts[i],b=ts[j];if(i===j||!a.length||b.length>=capOf(ts,j))return false;return j===ts.length-1||!b.length||tTop(b)===tTop(a);};
+const tDone=ts=>ts.every((t,i)=>i===ts.length-1?!t.length:(!t.length||(t.length===CAP&&t.every(c=>c===t[0]))));
 const tCopy=ts=>ts.map(t=>t.slice());
+const tFull=t=>t.length===CAP&&t.every(c=>c===t[0]);
+/* 還有沒有任何一步可以倒（已完成的小瓶不算） */
+const tAny=()=>{const n=tubes.length-1;for(let i=0;i<=n;i++){if(i<n&&tFull(tubes[i]))continue;for(let j=0;j<=n;j++)if(tOk(tubes,i,j))return true;}return false;};
+const tShake=el=>{el.classList.remove('no');void el.offsetWidth;el.classList.add('no');};
 /* 出題前先確認這一題解得開，解不開就重出 */
-function tSolvable(ts){const seen=new Set();let nodes=0;
-  const key=s=>s.map(t=>t.join('')).sort().join('|');
-  const go=s=>{if(tDone(s))return true;if(++nodes>30000)return false;
-    const k=key(s);if(seen.has(k))return false;seen.add(k);
-    for(let i=0;i<s.length;i++){const a=s[i];if(!a.length)continue;const r=tRun(a);if(r===CAP)continue;
-      let triedEmpty=false;
-      for(let j=0;j<s.length;j++){if(i===j)continue;const b=s[j];if(!tOk(a,b))continue;
-        if(!b.length){if(r===a.length||triedEmpty)continue;triedEmpty=true;}
-        const ns=tCopy(s),n=Math.min(r,CAP-b.length);for(let q=0;q<n;q++)ns[j].push(ns[i].pop());
-        if(go(ns))return true;}}
+function tSolvable(ts){const seen=new Set(),n=ts.length-1;let nodes=0;
+  const key=s=>s.slice(0,n).map(t=>t.join('')).sort().join('|')+'#'+s[n].join('');
+  const go=s=>{if(tDone(s))return true;if(++nodes>6000)return false;
+    const k=key(s);if(seen.has(k))return false;seen.add(k);const mv=[];
+    for(let i=0;i<=n;i++){const a=s[i];if(!a.length)continue;const r=tRun(a);if(i<n&&r===CAP)continue;let emptyTried=false;
+      for(let j=0;j<=n;j++){if(!tOk(s,i,j))continue;const b=s[j];let pri=0;
+        if(j===n){if(r===a.length)continue;pri=2;}
+        else if(!b.length){if((i<n&&r===a.length)||emptyTried)continue;emptyTried=true;pri=1;}
+        mv.push([pri,i,j,r]);}}
+    mv.sort((x,y)=>x[0]-y[0]);
+    for(const[,i,j,r]of mv){const ns=tCopy(s),m=Math.min(r,capOf(s,j)-s[j].length);for(let q=0;q<m;q++)ns[j].push(ns[i].pop());if(go(ns))return true;}
     return false;};
-  return go(ts);}
-function tNew(){let ts;
-  for(let tries=0;tries<60;tries++){const bag=[];for(let c=0;c<nCol;c++)for(let q=0;q<CAP;q++)bag.push(c);
+  try{return go(ts);}catch(_){return false;}}
+function tNew(){const L=LV[lv],nb=L.rows*L.side*2;let ts;
+  for(let tries=0;tries<40;tries++){const bag=[];for(let c=0;c<L.col;c++)for(let q=0;q<L.per;q++)bag.push(c);
     for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]];}
-    ts=[];for(let c=0;c<nCol;c++)ts.push(bag.slice(c*CAP,c*CAP+CAP));ts.push([],[]);
+    ts=[];for(let k=0;k<nb;k++)ts.push(bag.slice(k*CAP,k*CAP+CAP));ts.push([]);
     if(!tDone(ts)&&tSolvable(ts))break;}
   tStart=tCopy(ts);tReset();}
-function tReset(){tubes=tCopy(tStart);tHist=[];tSel=-1;tm=0;tWin.textContent='';tDraw();}
-function tDraw(){const half=Math.ceil(tubes.length/2);
-  const one=(t,i)=>`<button class="tb${i===tSel?' sel':''}${t.length===CAP&&t.every(c=>c===t[0])?' ok':''}" data-i="${i}" aria-label="第 ${i+1} 瓶">${t.map(c=>`<i data-c="${c}" style="background:${sc[c]}"></i>`).join('')}</button>`;
-  rack.innerHTML=`<div class="rk">${tubes.slice(0,half).map((t,i)=>one(t,i)).join('')}</div><div class="rk">${tubes.slice(half).map((t,i)=>one(t,i+half)).join('')}</div>`;
-  tMv.textContent=tm;}
-rack.onclick=e=>{const b=e.target.closest('.tb');if(!b||tWin.textContent)return;const i=+b.dataset.i;
-  if(tSel<0){if(tubes[i].length)tSel=i;}
-  else if(tSel===i)tSel=-1;
-  else if(tOk(tubes[tSel],tubes[i])){tHist.push(tCopy(tubes));const a=tubes[tSel],d=tubes[i],c=tTop(a);
-    while(a.length&&tTop(a)===c&&d.length<CAP)d.push(a.pop());tm++;tSel=-1;
-    if(tDone(tubes))tWin.textContent=`全部分好了！共倒 ${tm} 次，做得很好`;}
-  else tSel=tubes[i].length?i:-1;
-  tDraw();};
-document.getElementById('tUndo').onclick=()=>{if(!tHist.length)return;tubes=tHist.pop();tm--;tSel=-1;tWin.textContent='';tDraw();};
+function tReset(){if(tBusy)return;tubes=tCopy(tStart);tHist=[];tSel=-1;tm=0;tWon=false;tWin.textContent='';tDraw();}
+function tDraw(){const L=LV[lv],n=tubes.length-1,per=L.side;
+  const bottle=i=>{const t=tubes[i],big=i===n,u=100/capOf(tubes,i),ok=!big&&tFull(t),from=i===tSel?t.length-tRun(t):99;
+    return `<button class="bt${big?' big':''}${i===tSel?' sel':''}${ok?' ok':''}" data-i="${i}" aria-label="${big?'大瓶':'第 '+(i+1)+' 瓶'}"><span class="nk"></span><span class="bd">${t.map((c,k)=>`<i data-c="${c}"${k>=from?' class="go"':''} style="height:${u}%;background-color:${sc[c]}"></i>`).join('')}</span></button>`;};
+  const col=side=>{let h='';for(let r=0;r<L.rows;r++){h+='<div class="shelf">';for(let k=0;k<per;k++)h+=bottle(r*per*2+side*per+k);h+='</div>';}return `<div class="col">${h}</div>`;};
+  const mh=document.querySelector('main').clientHeight,bw=Math.min(innerWidth*.11,46);
+  rack.style.setProperty('--rows',L.rows);rack.style.setProperty('--bh',Math.max(60,Math.min(bw*2.5,(mh-200)/L.rows-30))+'px');
+  rack.innerHTML=col(0)+bottle(n)+col(1);tMv.textContent=tm;}
+function pour(i,j){tHist.push(tCopy(tubes));const n=tubes.length-1,a=tubes[i],d=tubes[j],c=tTop(a),m=Math.min(tRun(a),capOf(tubes,j)-d.length);
+  const fin=()=>{for(let q=0;q<m;q++)d.push(a.pop());tm++;tSel=-1;tBusy=false;
+    if(tDone(tubes)){tWon=true;tWin.textContent=`全部分好了！共倒 ${tm} 次，做得很好`;}
+    else tWin.textContent=tAny()?'':'沒有可以倒的了，可以按「回上一步」或「重來」';tDraw();};
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){fin();return;}
+  tBusy=true;
+  const src=rack.querySelector(`[data-i="${i}"]`),dst=rack.querySelector(`[data-i="${j}"]`),sb=src.querySelector('.bd'),db=dst.querySelector('.bd');
+  /* 來源的沙變少、目標的沙變多 */
+  const level=()=>{const us=[...sb.children];for(let q=0;q<m;q++)us[us.length-1-q].style.height='0%';
+    const u=100/capOf(tubes,j);for(let q=0;q<m;q++){const el=document.createElement('i');el.style.cssText=`height:0%;background-color:${sc[c]}`;db.appendChild(el);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.height=u+'%';}));}};
+  if(i===n){level();setTimeout(fin,580);return;}
+  /* 小瓶：飛到目標瓶口上方、傾斜、流出一道沙 */
+  const s=src.getBoundingClientRect(),t=dst.getBoundingClientRect(),h=s.height,cx=s.left+s.width/2,cy=s.top+h/2+14,tcx=t.left+t.width/2,deg=72,th=deg*Math.PI/180;
+  let dir=cx<=tcx?1:-1;if(dir===1&&tcx-h<4)dir=-1;else if(dir===-1&&tcx+h>innerWidth-4)dir=1;
+  const y0=t.top-8,tx=tcx-dir*Math.sin(th)*h/2-cx,ty=y0+Math.cos(th)*h/2-cy;
+  src.classList.remove('sel');src.classList.add('fly');src.style.transform=`translate(${tx}px,${ty}px) rotate(${dir*deg}deg)`;
+  setTimeout(()=>{const dr=db.getBoundingClientRect(),surf=dr.bottom-dr.height*d.length/capOf(tubes,j);
+    strm.style.cssText=`display:block;left:${tcx-2.5}px;top:${y0}px;height:0;background:${sc[c]}`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{strm.style.height=Math.max(0,surf-y0)+'px';}));
+    level();
+    setTimeout(()=>{strm.style.display='none';src.style.transform='';setTimeout(()=>{src.classList.remove('fly');fin();},330);},580);
+  },370);}
+rack.onclick=e=>{const b=e.target.closest('.bt');if(!b||tBusy||tWon)return;const i=+b.dataset.i,n=tubes.length-1;
+  if(tSel<0){if(!tubes[i].length||(i<n&&tFull(tubes[i]))){tShake(b);return;}tSel=i;tDraw();return;}
+  if(tSel===i){tSel=-1;tDraw();return;}
+  if(!tOk(tubes,tSel,i)){tShake(b);return;}
+  pour(tSel,i);};
+document.getElementById('tUndo').onclick=()=>{if(tBusy||!tHist.length)return;tubes=tHist.pop();tm--;tSel=-1;tWon=false;tWin.textContent='';tDraw();};
 document.getElementById('tRe').onclick=tReset;
-document.getElementById('tNew').onclick=tNew;
-tLv.onclick=()=>{nCol=nCol===5?7:5;tLv.textContent='難度：'+(nCol===5?'入門':'進階');tNew();};
+document.getElementById('tNew').onclick=()=>{if(!tBusy)tNew();};
+tLv.onclick=()=>{if(tBusy)return;lv=(lv+1)%LV.length;tLv.textContent='難度：'+LV[lv].name;tNew();};
 tNew();
+
+/* ---------- 貪吃蛇 ---------- */
+/* 撞牆不會結束，會從另一邊穿出來；碰到自己的身體，這一局才結束 */
+const sv=document.getElementById('sv'),sx=sv.getContext('2d'),snS=document.getElementById('snS'),snB=document.getElementById('snB'),snMsg=document.getElementById('snMsg'),snGo=document.getElementById('snGo'),snSp=document.getElementById('snSp');
+const SN=14,SPD=[['慢',230],['中',165],['快',115]];
+let sn=[],sDir=[1,0],turns=[],food=null,snScore=0,snBest=0,snState='ready',snTimer=null,spd=0,snPx=0;
+try{snBest=+localStorage.getItem('snBest')||0;}catch(_){}
+function snFit(){const m=document.querySelector('main'),s=Math.floor(Math.max(168,Math.min(m.clientWidth*.92,m.clientHeight-250,440))/SN)*SN,d=devicePixelRatio||1;
+  sv.style.width=sv.style.height=s+'px';sv.width=sv.height=s*d;sx.setTransform(d,0,0,d,0,0);snPx=s/SN;snDraw();}
+function snFood(){const free=[];for(let y=0;y<SN;y++)for(let x=0;x<SN;x++)if(!sn.some(p=>p[0]===x&&p[1]===y))free.push([x,y]);food=free.length?free[Math.random()*free.length|0]:null;}
+function snInit(){sn=[[5,7],[4,7],[3,7]];sDir=[1,0];turns=[];snScore=0;snState='ready';snFood();snUI();snDraw();}
+function snUI(){snS.textContent=snScore;snB.textContent=snBest;
+  snGo.textContent=snState==='run'?'暫停':snState==='over'?'再玩一次':snState==='pause'?'繼續':'開始';
+  snMsg.textContent=snState==='ready'?'推右下角搖桿，或在畫面上滑動開始':snState==='pause'?'暫停中':snState==='over'?`這一局吃了 ${snScore} 顆，做得很好`:'';}
+function snStop(){clearInterval(snTimer);snTimer=null;}
+function snRun(){if(snState==='over')snInit();snState='run';snStop();snTimer=setInterval(snStep,SPD[spd][1]);snUI();}
+function snPause(){if(snState==='run'){snState='pause';snStop();snUI();}}
+function snEnd(){snState='over';snStop();if(snScore>snBest){snBest=snScore;try{localStorage.setItem('snBest',snBest);}catch(_){}}snUI();snDraw();}
+function snStep(){if(turns.length)sDir=turns.shift();
+  const h=sn[0],nx=(h[0]+sDir[0]+SN)%SN,ny=(h[1]+sDir[1]+SN)%SN,eat=!!food&&nx===food[0]&&ny===food[1];
+  if((eat?sn:sn.slice(0,-1)).some(p=>p[0]===nx&&p[1]===ny)){snEnd();return;}
+  sn.unshift([nx,ny]);
+  if(eat){snScore++;snS.textContent=snScore;snFood();if(navigator.vibrate)try{navigator.vibrate(10);}catch(_){}if(!food){snEnd();return;}}
+  else sn.pop();
+  snDraw();}
+function snTurn(dx,dy){if(snState==='over')return;const last=turns.length?turns[turns.length-1]:sDir;
+  if(!(last[0]===-dx&&last[1]===-dy)&&!(last[0]===dx&&last[1]===dy)&&turns.length<2)turns.push([dx,dy]);
+  if(snState!=='run')snRun();}
+function snRR(x,y,w,h,r){sx.beginPath();sx.moveTo(x+r,y);sx.arcTo(x+w,y,x+w,y+h,r);sx.arcTo(x+w,y+h,x,y+h,r);sx.arcTo(x,y+h,x,y,r);sx.arcTo(x,y,x+w,y,r);sx.closePath();}
+function snDraw(){const c=snPx;if(!c)return;const S=c*SN;sx.clearRect(0,0,S,S);
+  sx.fillStyle='rgba(255,255,255,.06)';snRR(0,0,S,S,14);sx.fill();
+  sx.fillStyle='rgba(255,255,255,.07)';for(let y=0;y<SN;y++)for(let x=0;x<SN;x++){sx.beginPath();sx.arc(x*c+c/2,y*c+c/2,1.2,0,7);sx.fill();}
+  if(food){const fx=food[0]*c+c/2,fy=food[1]*c+c/2,r=c*.36;sx.fillStyle='#ff8a73';sx.beginPath();sx.arc(fx,fy,r,0,7);sx.fill();
+    sx.fillStyle='rgba(255,255,255,.75)';sx.beginPath();sx.arc(fx-r*.35,fy-r*.35,r*.28,0,7);sx.fill();}
+  for(let i=sn.length-1;i>=0;i--){const p=sn[i];sx.fillStyle=i?(i%2?'#7fd6c2':'#6cc7b3'):'#d8f7ef';snRR(p[0]*c+1.5,p[1]*c+1.5,c-3,c-3,c*.32);sx.fill();}
+  const h=sn[0],hx=h[0]*c+c/2,hy=h[1]*c+c/2,ex=sDir[1]*c*.2,ey=sDir[0]*c*.2,fx2=sDir[0]*c*.14,fy2=sDir[1]*c*.14;
+  sx.fillStyle='#06303a';sx.beginPath();sx.arc(hx+fx2+ex,hy+fy2+ey,c*.085,0,7);sx.arc(hx+fx2-ex,hy+fy2-ey,c*.085,0,7);sx.fill();}
+/* 在遊戲畫面任何地方滑動都可以轉向（搖桿和按鈕除外） */
+{const sec=document.getElementById('snake');let px=0,py=0,dn=false;
+  sec.addEventListener('pointerdown',e=>{if(e.target.closest('#joy,button'))return;dn=true;px=e.clientX;py=e.clientY;});
+  sec.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-px,dy=e.clientY-py;if(Math.abs(dx)<16&&Math.abs(dy)<16)return;
+    px=e.clientX;py=e.clientY;if(Math.abs(dx)>Math.abs(dy))snTurn(dx>0?1:-1,0);else snTurn(0,dy>0?1:-1);});
+  const up=()=>{dn=false;};sec.addEventListener('pointerup',up);sec.addEventListener('pointercancel',up);}
+/* 搖桿：推向哪一邊，蛇就轉向哪一邊；按住拖動可以連續轉 */
+{const joy=document.getElementById('joy'),knob=document.getElementById('knob');let id=null,sent='';
+  const mv=e=>{const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const d=Math.hypot(dx,dy),m=34;if(d>m){dx*=m/d;dy*=m/d;}knob.style.transform=`translate(${dx}px,${dy}px)`;
+    if(d<14){sent='';return;}
+    const v=Math.abs(dx)>Math.abs(dy)?[dx>0?1:-1,0]:[0,dy>0?1:-1],k=v.join();if(k!==sent){sent=k;snTurn(v[0],v[1]);}};
+  joy.addEventListener('pointerdown',e=>{id=e.pointerId;try{joy.setPointerCapture(id);}catch(_){}joy.classList.add('on');mv(e);});
+  joy.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
+  const end=e=>{if(e.pointerId!==id)return;id=null;sent='';joy.classList.remove('on');knob.style.transform='';};
+  joy.addEventListener('pointerup',end);joy.addEventListener('pointercancel',end);}
+snGo.onclick=()=>{if(snState==='run')snPause();else snRun();};
+snSp.onclick=()=>{spd=(spd+1)%SPD.length;snSp.textContent='速度：'+SPD[spd][0];if(snState==='run')snRun();};
+addEventListener('keydown',e=>{if(cur!=='snake')return;const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(k){e.preventDefault();snTurn(k[0],k[1]);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)snPause();});
+addEventListener('resize',()=>{if(cur==='snake')snFit();if(cur==='sort')tDraw();});
+snInit();
 }
 
 /* ---------- 離線存檔 ---------- */
 {
 const off=document.getElementById('off');
 function tip(s){off.textContent=s;off.classList.add('show');setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 2 版';
+const VER='第 3 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
@@ -282,6 +414,12 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
     tip((navigator.onLine?'✓ 已存到手機，可離線使用':'✓ 離線模式')+'（'+VER+'）');
   }).catch(()=>tip('這個瀏覽器不支援離線使用'));
+  document.getElementById('upd').onclick=async()=>{
+    if(!navigator.onLine){tip('現在沒有網路，連網後再試');return;}
+    tip('檢查中…');
+    try{const reg=await navigator.serviceWorker.getRegistration();await reg.update();
+      tip(reg.installing||reg.waiting?'找到新版，更新中…':'已是最新版（'+VER+'）');}
+    catch(_){tip('檢查失敗，稍後再試');}};
 }else tip('這個瀏覽器不支援離線使用');
 }
 </script>

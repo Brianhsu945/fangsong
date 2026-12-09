@@ -18,7 +18,7 @@ html,body{height:100%;position:fixed;inset:0;width:100%;overflow:hidden;overscro
 body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,var(--bg),var(--deep));color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 header{padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 h1{margin:0;font-size:24px;letter-spacing:-.01em;font-weight:700}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:24px;width:100%}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:24px;width:100%}
 nav button{border:0;background:none;color:var(--soft);font:inherit;font-size:15px;padding:9px 6px;border-radius:999px;cursor:pointer;min-height:40px;white-space:nowrap}
 nav button[aria-selected=true]{background:var(--ink);color:var(--deep);font-weight:700}
 main{flex:1;position:relative;min-height:0}
@@ -100,6 +100,14 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #cvMsg{color:var(--glass);font-weight:700;min-height:24px;margin-top:4px;text-align:center;white-space:pre-line;line-height:1.45;min-height:46px}
 #cover .row{margin-top:8px;gap:8px;flex-wrap:wrap;justify-content:center}
 #cover .btn{padding:10px 14px}
+#tkDisp{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:8px;letter-spacing:1px}
+#tkMsg,#brMsg{color:var(--glass);font-weight:700;min-height:48px;text-align:center;white-space:pre-line;line-height:1.45;margin-top:2px}
+.bigbtn{width:150px;height:150px;border-radius:50%;border:0;background:var(--coral);color:#2b0d07;font:inherit;font-size:26px;font-weight:800;cursor:pointer;margin:12px 0 6px;touch-action:none;box-shadow:0 8px 0 rgba(0,0,0,.28)}
+.bigbtn.run{background:var(--glass);color:#06303a}
+#tick .row,#beer .row{margin-top:10px;gap:8px}
+#cb{display:block;margin-top:2px;touch-action:none}
+#brBtn{min-width:210px;height:62px;border-radius:999px;border:0;background:var(--coral);color:#2b0d07;font:inherit;font-size:20px;font-weight:800;cursor:pointer;touch-action:none;box-shadow:0 6px 0 rgba(0,0,0,.28);user-select:none;-webkit-user-select:none}
+#brBtn.on{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28);background:#ffb199}
 #off{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(8,28,41,.92);color:var(--glass);border:1px solid rgba(127,214,194,.4);padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;z-index:9}
 #off.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.c{transition:none}}
@@ -117,6 +125,8 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     <button data-t="sort" aria-selected="false">倒沙</button>
     <button data-t="snake" aria-selected="false">貪吃蛇</button>
     <button data-t="cover" aria-selected="false">蓋圓</button>
+    <button data-t="tick" aria-selected="false">壓秒</button>
+    <button data-t="beer" aria-selected="false">倒啤酒</button>
   </nav>
 </header>
 <main>
@@ -157,6 +167,20 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
       </div>
     </div>
   </section>
+  <section id="tick" hidden>
+    <p class="hint">按「開始」後心裡默數，覺得時間到了就按「停」。</p>
+    <div id="tkDisp">0.00</div>
+    <div id="tkMsg"></div>
+    <button class="bigbtn" id="tkBtn">開始</button>
+    <div class="row"><button class="btn ghost" id="tkT">目標：10 秒</button><button class="btn ghost" id="tkS">秒數：看得到</button></div>
+  </section>
+  <section id="beer" hidden>
+    <p class="hint">按住倒酒、放開就停，酒面切齊杯口是 100 分。</p>
+    <canvas id="cb"></canvas>
+    <div id="brMsg"></div>
+    <button id="brBtn">按住倒酒</button>
+    <div class="row"><button class="btn ghost" id="brSp">速度：慢</button></div>
+  </section>
   <section id="cover" hidden>
     <p class="hint">把三個圓片拖到紅色大圓上，蓋住越多分數越高。<br>圓片放下就固定；兩指張開可以放大畫面。</p>
     <div id="ccWrap"><canvas id="cc"></canvas><span id="cvZ"></span></div>
@@ -189,7 +213,9 @@ let cur='bubbles';
 function show(t){cur=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
   if(t==='bubbles')fit(); if(t!=='breath')stopBreath();
-  if(t==='sort')tDraw(); if(t==='snake')snFit();else snPause(); if(t==='cover')cvFit();}
+  if(t==='sort')tDraw(); if(t==='snake')snFit();else snPause(); if(t==='cover')cvFit();
+  if(t==='tick'){if(!tkRun&&tkBtn.textContent==='開始')tkIdle();}else if(tkRun)tkIdle();
+  if(t==='beer')brFit();else if(brState==='pour'||brState==='settle')brNew();}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
 
 /* ---------- 泡泡 ---------- */
@@ -499,6 +525,103 @@ function cvDraw(){if(!cW)return;const dp=devicePixelRatio||1;cg.setTransform(dp,
 cvRe.onclick=cvReset;
 cvLv.onclick=()=>{cLvI=(cLvI+1)%CL.length;cvLv.textContent='難度：'+CL[cLvI][0];cvReset();};
 addEventListener('resize',()=>{if(cur==='cover')cvFit();});
+
+/* ---------- 壓秒 ---------- */
+/* 按開始後計時，再按一次停下來，看離目標秒數差多少；用按下那一刻的時間計算，不受畫面更新影響 */
+const tkDisp=document.getElementById('tkDisp'),tkMsg=document.getElementById('tkMsg'),tkBtn=document.getElementById('tkBtn'),tkT=document.getElementById('tkT'),tkS=document.getElementById('tkS');
+const TKT=[10,1];let tkI=0,tkBlind=false,tkRun=false,tk0=0,tkRaf=0,tkBest={};
+try{tkBest=JSON.parse(localStorage.getItem('tkBest')||'{}');}catch(_){}
+const tkKey=()=>TKT[tkI]+(tkBlind?'b':'v');
+function tkIdle(){tkRun=false;cancelAnimationFrame(tkRaf);tkBtn.textContent='開始';tkBtn.classList.remove('run');tkDisp.textContent='0.00';
+  const b=tkBest[tkKey()];tkMsg.textContent=`目標 ${TKT[tkI].toFixed(2)} 秒`+(b==null?'':`\n最準紀錄：差 ${b.toFixed(2)} 秒`);}
+/* 「憑感覺」：10 秒的前 3 秒看得到，之後藏起來；1 秒的從頭就看不到 */
+function tkLoop(){if(!tkRun)return;const t=(performance.now()-tk0)/1000;tkDisp.textContent=tkBlind&&(TKT[tkI]<=1||t>=3)?'?.??':t.toFixed(2);tkRaf=requestAnimationFrame(tkLoop);}
+function tkPress(e){const now=e&&e.timeStamp>0?e.timeStamp:performance.now();
+  if(!tkRun){tkRun=true;tk0=now;tkBtn.textContent='停';tkBtn.classList.add('run');tkMsg.textContent=tkBlind?'憑感覺，時間到就按「停」':'時間到就按「停」';tkLoop();return;}
+  if(now-tk0<120)return;
+  tkRun=false;cancelAnimationFrame(tkRaf);const tg=TKT[tkI],t=Math.round((now-tk0)/10)/100,d=Math.round(Math.abs(t-tg)*100)/100;
+  tkDisp.textContent=t.toFixed(2);tkBtn.textContent='再一次';tkBtn.classList.remove('run');
+  let best=tkBest[tkKey()],nb=false;if(best==null||d<best){best=tkBest[tkKey()]=d;nb=true;try{localStorage.setItem('tkBest',JSON.stringify(tkBest));}catch(_){}}
+  if(d===0&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}
+  tkMsg.textContent=(d===0?`恭喜！剛好 ${tg.toFixed(2)} 秒`:`${t<tg?'早了':'晚了'} ${d.toFixed(2)} 秒　`+(d<=.05?'超準！':d<=.3?'很接近了！':'再試一次會更準！'))+'\n'+(nb?'刷新最準紀錄！':`最準紀錄：差 ${best.toFixed(2)} 秒`);}
+tkBtn.addEventListener('pointerdown',e=>{e.preventDefault();tkPress(e);});
+tkT.onclick=()=>{if(tkRun)return;tkI=(tkI+1)%TKT.length;tkT.textContent=`目標：${TKT[tkI]} 秒`;tkIdle();};
+tkS.onclick=()=>{if(tkRun)return;tkBlind=!tkBlind;tkS.textContent='秒數：'+(tkBlind?'憑感覺':'看得到');tkIdle();};
+tkIdle();
+
+/* ---------- 倒啤酒 ---------- */
+/* 按住倒、放開停；放開後酒還會再湧上來一點，所以要提早一點放。
+   brLv 是酒的液面高度（不含上面的泡沫）：100 = 液面剛好切齊杯口；每一杯倒的速度略有不同，不能靠背秒數 */
+const cb=document.getElementById('cb'),bg=cb.getContext('2d'),brMsg=document.getElementById('brMsg'),brBtn=document.getElementById('brBtn'),brSp=document.getElementById('brSp');
+const BRS=[['慢',24],['中',36],['快',52]],brF=v=>v>=10000?'100':(v/100).toFixed(2);
+let bW=0,bH=0,brLv=0,brV=0,brState='ready',brT=0,brRaf=0,brMo=0,brI=0,brBest={},brBub=[],brTop=[],brIn=[],brFizz=0;
+try{brBest=JSON.parse(localStorage.getItem('brBest')||'{}');}catch(_){}
+function brFit(){const m=document.querySelector('main'),d=devicePixelRatio||1;bW=Math.floor(Math.min(m.clientWidth*.8,330));bH=Math.floor(Math.max(200,Math.min(m.clientHeight-250,bW*1.3)));
+  cb.style.width=bW+'px';cb.style.height=bH+'px';cb.width=bW*d;cb.height=bH*d;bg.setTransform(d,0,0,d,0,0);brDraw();}
+function brNew(){cancelAnimationFrame(brRaf);brLv=0;brState='ready';brV=BRS[brI][1]*(.85+Math.random()*.4);brBub=[];brFizz=0;
+  /* 泡沫的形狀每一杯重新排一次：上緣一排大泡泡，裡面一些小泡泡 */
+  brTop=Array.from({length:12},(_,i)=>({x:-1+2*i/11+(Math.random()-.5)*.08,y:Math.random()*.5,r:.3+Math.random()*.26}));
+  brIn=Array.from({length:26},()=>({x:(Math.random()*2-1)*.95,y:Math.random(),r:.06+Math.random()*.1}));brBtn.textContent='按住倒酒';brBtn.classList.remove('on');
+  const b=brBest[brI];brMsg.textContent=(b?`最高 ${brF(b)} 分\n`:'')+'看酒的液面，不是看泡沫';brDraw();}
+function brJudge(){brState='done';brFizz=3;const lv=brLv,over=lv>100.5,sc=Math.round((over?Math.max(0,100-(lv-100)*4):lv>=99.5?100:Math.floor(lv*100)/100)*100);
+  let best=brBest[brI]||0,nb=false;if(sc>best){best=brBest[brI]=sc;nb=true;try{localStorage.setItem('brBest',JSON.stringify(brBest));}catch(_){}}
+  if(sc>=10000&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}
+  brBtn.textContent='再倒一杯';
+  brMsg.textContent=(sc>=10000?'恭喜！液面剛好切齊杯口，100 分':`${brF(sc)} 分　`+(over?'倒太多，滿出來了！':sc>=9500?'液面只差一點點！':sc>=8000?'再多倒一些！':'太早放開了，再試一次！'))+'\n'+(sc>=10000?(nb?'刷新紀錄！':`最高 ${brF(best)} 分`):(nb?'刷新紀錄！':`最高 ${brF(best)} 分，`)+'再倒一杯試試');}
+function brTick(t){const dt=Math.min(50,t-brT)/1000;brT=t;
+  if(brState==='pour'){brLv+=brV*dt;if(brLv>=107){brLv=107;brJudge();}}
+  else if(brState==='settle'){const k=Math.max(0,brMo)/.3;brLv+=brV*k*dt;brMo-=dt;if(brMo<=0)brJudge();}
+  /* 酒裡的氣泡：倒的時候很多，倒完還會再冒幾秒 */
+  const busy=brState==='pour'||brState==='settle';if(brState==='done')brFizz-=dt;
+  if(Math.random()<(busy?.95:brFizz>0?.35:0))brBub.push({x:(Math.random()*2-1)*.86,y:0,v:.35+Math.random()*.55,r:.8+Math.random()*2.2});
+  if(busy&&Math.random()<.6)brBub.push({x:(Math.random()*2-1)*.86,y:Math.random()*.6,v:.35+Math.random()*.55,r:.8+Math.random()*1.8});
+  for(const b of brBub)b.y+=b.v*dt;brBub=brBub.filter(b=>b.y<1);
+  brDraw();if(busy||brBub.length||brFizz>0)brRaf=requestAnimationFrame(brTick);}
+function brDraw(){if(!bW)return;bg.clearRect(0,0,bW,bH);
+  const cx=bW/2,top=bH*.2,bot=bH-12,gh=bot-top,tw=bW*.31,bw=bW*.23,lv=Math.max(0,brLv),sy=bot-gh*Math.min(lv,100)/100,hw=y=>bw+(tw-bw)*(bot-Math.max(y,top))/gh;
+  /* 倒酒的水柱 */
+  if(brState==='pour'){bg.fillStyle='#f0a92e';bg.fillRect(cx-5,0,10,sy);}
+  if(lv>0){
+    /* 酒：液面就是琥珀色的上緣 */
+    const g=bg.createLinearGradient(0,sy,0,bot);g.addColorStop(0,'#f9c04a');g.addColorStop(1,'#d98a1a');bg.fillStyle=g;
+    bg.beginPath();bg.moveTo(cx-hw(sy),sy);bg.lineTo(cx+hw(sy),sy);bg.lineTo(cx+bw,bot);bg.lineTo(cx-bw,bot);bg.closePath();bg.fill();
+    /* 酒裡往上冒的氣泡 */
+    bg.fillStyle='rgba(255,255,255,.6)';for(const q of brBub){const y=bot-(bot-sy)*q.y;if(y>sy+2){bg.beginPath();bg.arc(cx+q.x*(hw(y)-4),y,q.r,0,7);bg.fill();}}
+    /* 泡沫：蓋在液面上面。還在杯子裡時，上緣一顆一顆鼓起來；
+       高過杯口之後，靠表面張力撐成一個圓弧，兩邊在杯口收圓、微微鼓出杯緣 */
+    const F=Math.min(gh*.15,Math.max(7,gh*.15*Math.min(1,lv/22))),fy=sy-F,w=hw(sy)+1,over=fy<top;
+    const inside=new Path2D();inside.moveTo(cx-tw,top);inside.lineTo(cx-bw,bot);inside.lineTo(cx+bw,bot);inside.lineTo(cx+tw,top);inside.closePath();
+    let dome=null;
+    if(over){const h=top-fy,e=Math.min(7,2+h*.16),L=cx-tw-1,R=cx+tw+1;dome=new Path2D();
+      dome.moveTo(L,top+1.5);dome.bezierCurveTo(L-e,top-h*.72,cx-tw*.58,top-h,cx,top-h);dome.bezierCurveTo(cx+tw*.58,top-h,R+e,top-h*.72,R,top+1.5);dome.closePath();}
+    const fg=bg.createLinearGradient(0,fy,0,sy);fg.addColorStop(0,'#fffdf7');fg.addColorStop(1,'#f8eed8');
+    const tex=()=>{bg.lineWidth=1;bg.strokeStyle='rgba(196,160,96,.36)';for(const q of brIn){bg.beginPath();bg.arc(cx+q.x*(w-4),fy+F*.12+q.y*F*.86,F*q.r,0,7);bg.stroke();}
+      bg.fillStyle='rgba(255,255,255,.95)';for(const q of brIn){bg.beginPath();bg.arc(cx+q.x*(w-4)-F*q.r*.3,fy+F*.12+q.y*F*.86-F*q.r*.3,F*q.r*.28,0,7);bg.fill();}};
+    bg.save();bg.clip(inside);bg.fillStyle=fg;
+    if(over)bg.fillRect(cx-w-4,top-1,2*w+8,sy-top+1);
+    else{const ft=sy-F*.62;bg.fillRect(cx-w-4,ft,2*w+8,sy-ft);for(const q of brTop){bg.beginPath();bg.arc(cx+q.x*(w-F*.2),ft-q.y*F*.28,F*q.r*1.25,0,7);bg.fill();}}
+    tex();bg.restore();
+    if(dome){bg.fillStyle=fg;bg.fill(dome);bg.save();bg.clip(dome);tex();
+      /* 圓弧上緣的亮面，看起來是鼓起來的 */
+      bg.lineWidth=3;bg.strokeStyle='rgba(255,255,255,.9)';bg.stroke(dome);bg.restore();}
+    /* 液面超過杯口：酒和泡沫沿著杯子外面流下去 */
+    if(lv>100.5){const len=gh*Math.min(1,(lv-100.5)/6);bg.fillStyle='#fffaf0';
+      for(const k of[-1,1]){bg.beginPath();bg.moveTo(cx+k*tw,top-2);bg.lineTo(cx+k*(tw+10),top-2);bg.lineTo(cx+k*(hw(top+len)+8),top+len);bg.lineTo(cx+k*hw(top+len),top+len);bg.closePath();bg.fill();
+        bg.beginPath();bg.arc(cx+k*(hw(top+len)+4),top+len,4,0,7);bg.fill();}}}
+  /* 杯子 */
+  bg.lineWidth=3;bg.strokeStyle='rgba(234,246,244,.8)';bg.lineJoin='round';bg.beginPath();bg.moveTo(cx-tw,top);bg.lineTo(cx-bw,bot);bg.lineTo(cx+bw,bot);bg.lineTo(cx+tw,top);bg.stroke();
+  bg.lineWidth=5;bg.strokeStyle='rgba(255,255,255,.16)';bg.beginPath();bg.moveTo(cx-tw+12,top+16);bg.lineTo(cx-bw+10,bot-18);bg.stroke();
+  /* 杯口記號：左右各一條短線，方便對齊液面 */
+  bg.lineWidth=2;bg.strokeStyle='rgba(234,246,244,.8)';for(const k of[-1,1]){bg.beginPath();bg.moveTo(cx+k*(tw+4),top);bg.lineTo(cx+k*(tw+14),top);bg.stroke();}
+  bg.fillStyle='rgba(234,246,244,.8)';bg.font='13px system-ui,sans-serif';bg.textBaseline='middle';bg.fillText('杯口',cx+tw+18,top);
+  cb.dataset.l=brLv.toFixed(2);cb.dataset.s=brState;}
+{const down=e=>{e.preventDefault();if(brState==='done'){brNew();return;}if(brState!=='ready')return;
+    try{brBtn.setPointerCapture(e.pointerId);}catch(_){}brState='pour';brBtn.classList.add('on');brMsg.textContent='放開就停';brT=performance.now();cancelAnimationFrame(brRaf);brRaf=requestAnimationFrame(brTick);};
+  const up=()=>{brBtn.classList.remove('on');if(brState==='pour'){brState='settle';brMo=.3;}};
+  brBtn.addEventListener('pointerdown',down);brBtn.addEventListener('pointerup',up);brBtn.addEventListener('pointercancel',up);brBtn.addEventListener('lostpointercapture',up);}
+brSp.onclick=()=>{if(brState==='pour'||brState==='settle')return;brI=(brI+1)%BRS.length;brSp.textContent='速度：'+BRS[brI][0];brNew();};
+addEventListener('resize',()=>{if(cur==='beer')brFit();});
+brNew();
 }
 
 /* ---------- 鎖住整頁，不讓它被放大或拖動 ---------- */
@@ -511,7 +634,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 function tip(s){off.textContent=s;off.classList.add('show');setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 11 版';
+const VER='第 12 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

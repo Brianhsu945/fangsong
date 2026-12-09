@@ -18,8 +18,8 @@ html,body{height:100%}
 body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,var(--bg),var(--deep));color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 header{padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 h1{margin:0;font-size:24px;letter-spacing:-.01em;font-weight:700}
-nav{display:flex;gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:999px;overflow-x:auto;max-width:100%}
-nav button{border:0;background:none;color:var(--soft);font:inherit;font-size:14px;padding:9px 6px;border-radius:999px;cursor:pointer;min-height:40px;white-space:nowrap}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:24px;width:100%}
+nav button{border:0;background:none;color:var(--soft);font:inherit;font-size:15px;padding:9px 6px;border-radius:999px;cursor:pointer;min-height:40px;white-space:nowrap}
 nav button[aria-selected=true]{background:var(--ink);color:var(--deep);font-weight:700}
 main{flex:1;position:relative;min-height:0}
 [hidden]{display:none!important}
@@ -93,6 +93,10 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #joy::after{content:"▼";position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,.3)}
 #knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eaf6f4,#7fd6c2 70%);box-shadow:0 4px 12px rgba(0,0,0,.35);transition:transform .12s}
 #joy.on #knob{transition:none}
+#cc{margin-top:2px;touch-action:none;display:block}
+#cvMsg{color:var(--glass);font-weight:700;min-height:24px;margin-top:4px;text-align:center}
+#cover .row{margin-top:8px;gap:8px;flex-wrap:wrap;justify-content:center}
+#cover .btn{padding:10px 14px}
 #off{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(8,28,41,.92);color:var(--glass);border:1px solid rgba(127,214,194,.4);padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;z-index:9}
 #off.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.c{transition:none}}
@@ -109,6 +113,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     <button data-t="paint" aria-selected="false">塗色</button>
     <button data-t="sort" aria-selected="false">倒沙</button>
     <button data-t="snake" aria-selected="false">貪吃蛇</button>
+    <button data-t="cover" aria-selected="false">蓋圓</button>
   </nav>
 </header>
 <main>
@@ -146,6 +151,16 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
       <div id="joy" aria-label="搖桿"><div id="knob"></div></div>
     </div>
   </section>
+  <section id="cover" hidden>
+    <p class="hint">把三個圓片拖到紅色大圓上，蓋住越多分數越高。</p>
+    <canvas id="cc"></canvas>
+    <div id="cvMsg"></div>
+    <div class="row">
+      <button class="btn ghost" id="cvRe">重來</button>
+      <button class="btn ghost" id="cvLv">難度：入門</button>
+      <button class="btn ghost" id="cvMode">玩法：可以調整</button>
+    </div>
+  </section>
   <section id="sort" hidden>
     <p class="hint">點一個瓶子，再點另一個，把最上面的沙倒過去。<br>小瓶只能疊同色；中間大瓶什麼顏色都能放。</p>
     <div id="rack"></div>
@@ -169,7 +184,7 @@ let cur='bubbles';
 function show(t){cur=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
   if(t==='bubbles')fit(); if(t!=='breath')stopBreath();
-  if(t==='sort')tDraw(); if(t==='snake')snFit();else snPause();}
+  if(t==='sort')tDraw(); if(t==='snake')snFit();else snPause(); if(t==='cover')cvFit();}
 tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
 
 /* ---------- 泡泡 ---------- */
@@ -400,13 +415,64 @@ addEventListener('keydown',e=>{if(cur!=='snake')return;const k={ArrowUp:[0,-1],A
 document.addEventListener('visibilitychange',()=>{if(document.hidden)snPause();});
 addEventListener('resize',()=>{if(cur==='snake')snFit();if(cur==='sort')tDraw();});
 snInit();
+
+/* ---------- 蓋圓 ---------- */
+/* 三個一樣大的圓片要蓋住一個大圓，圓片半徑至少要大圓的 0.866 倍才蓋得住；
+   難度越高圓片越小，位置就要放得越準 */
+const cc=document.getElementById('cc'),cg=cc.getContext('2d'),cvMsg=document.getElementById('cvMsg'),cvLv=document.getElementById('cvLv'),cvMode=document.getElementById('cvMode');
+const CL=[['入門',.93],['進階',.89],['高手',.87],['極限',.80]];
+/* 極限：圓片比剛好蓋得住還小，不可能蓋滿，純粹比誰蓋得多 */
+let cBest={};try{cBest=JSON.parse(localStorage.getItem('cvBest')||'{}');}catch(_){}
+const cvKey=()=>cLvI+(cNight?'n':'a');
+let cW=0,cH=0,cR=0,cT=[0,0],cr=0,discs=[],cLvI=0,cNight=false,cDrag=null,cWon=false;
+function cvFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(300,Math.min(m.clientHeight-170,w*1.32)));
+  if(w===cW&&h===cH){cvDraw();return;}
+  cW=w;cH=h;cc.style.width=w+'px';cc.style.height=h+'px';cc.width=w*d;cc.height=h*d;cg.setTransform(d,0,0,d,0,0);
+  cR=Math.min(w*.3,h*.235);cT=[w/2,cR*1.5];cvReset();}
+function cvReset(){cr=CL[cLvI][1]*cR;discs=[0,1,2].map(i=>({x:cW*(.24+.26*i),y:cH-cr*.62,hx:cW*(.24+.26*i),hy:cH-cr*.62,lock:false}));cWon=false;cDrag=null;cvState();cvDraw();}
+const cvPlaced=d=>Math.hypot(d.x-cT[0],d.y-cT[1])<cR+cr*.6;
+function cvCover(){const st=cR/80,r2=cr*cr;let tot=0,hit=0;
+  for(let y=-cR;y<=cR;y+=st)for(let x=-cR;x<=cR;x+=st){if(x*x+y*y>cR*cR)continue;tot++;const px=cT[0]+x,py=cT[1]+y;
+    for(const d of discs){const a=px-d.x,b=py-d.y;if(a*a+b*b<=r2){hit++;break;}}}
+  let edge=true;for(let k=0;k<360&&edge;k++){const a=k*Math.PI/180,px=cT[0]+Math.cos(a)*cR,py=cT[1]+Math.sin(a)*cR;
+    edge=discs.some(d=>(px-d.x)**2+(py-d.y)**2<=r2+.5);}
+  return{pct:hit/tot*100,full:hit===tot&&edge};}
+/* 分數 = 蓋住的比例 × 100，滿分 10000；fin 表示手放開了，這時才記最高紀錄 */
+function cvState(fin){const c=cvCover(),p=c.full?100:Math.min(99.99,Math.floor(c.pct*100)/100),sc=Math.round(p*100),n=discs.filter(cvPlaced).length,k=discs.filter(d=>d.lock).length,done=cNight?k===3:n===3;
+  const won=c.full&&done;if(won&&!cWon&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}cWon=won;
+  let best=cBest[cvKey()]||0,nb=false;
+  if(fin&&done&&sc>best){best=cBest[cvKey()]=sc;nb=true;try{localStorage.setItem('cvBest',JSON.stringify(cBest));}catch(_){}}
+  if(cNight&&k<3){cvMsg.textContent=`已放 ${k} 片，放下就不能再動`;return;}
+  if(!n){cvMsg.textContent=best?`最高 ${best} 分`:'';return;}
+  cvMsg.textContent=(won?'完全蓋住了！':`蓋住 ${p.toFixed(2)}%　`)+`${sc} 分`+(nb?'　刷新紀錄！':best?`　最高 ${best} 分`:'');}
+function cvDraw(){if(!cW)return;cg.clearRect(0,0,cW,cH);
+  cg.fillStyle='#ff6f61';cg.beginPath();cg.arc(cT[0],cT[1],cR,0,7);cg.fill();
+  cg.lineWidth=3;cg.strokeStyle=cWon?'#ffd24d':'rgba(255,255,255,.85)';cg.stroke();
+  for(const d of discs){cg.fillStyle=d.lock?'#96d6c8':'#cbf4ea';cg.beginPath();cg.arc(d.x,d.y,cr,0,7);cg.fill();
+    cg.lineWidth=2;cg.strokeStyle=d===cDrag?'#fff':'#2f8f8a';cg.stroke();
+    cg.fillStyle='rgba(6,48,58,.35)';cg.beginPath();cg.arc(d.x,d.y,3,0,7);cg.fill();}
+  if(!cWon){cg.setLineDash([5,6]);cg.lineWidth=1.5;cg.strokeStyle='rgba(6,48,58,.55)';cg.beginPath();cg.arc(cT[0],cT[1],cR,0,7);cg.stroke();cg.setLineDash([]);}
+  if(cWon){cg.lineWidth=5;cg.strokeStyle='rgba(255,210,77,.9)';cg.beginPath();cg.arc(cT[0],cT[1],cR+6,0,7);cg.stroke();}}
+{let ox=0,oy=0;
+  const pos=e=>{const r=cc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
+  cc.addEventListener('pointerdown',e=>{const[x,y]=pos(e);
+    for(let i=discs.length-1;i>=0;i--){const d=discs[i];if(d.lock)continue;if(Math.hypot(x-d.x,y-d.y)<=cr){cDrag=d;ox=x-d.x;oy=y-d.y;discs.splice(i,1);discs.push(d);try{cc.setPointerCapture(e.pointerId);}catch(_){}cvDraw();break;}}});
+  cc.addEventListener('pointermove',e=>{if(!cDrag)return;const[x,y]=pos(e);cDrag.x=Math.max(0,Math.min(cW,x-ox));cDrag.y=Math.max(0,Math.min(cH,y-oy));if(!cNight)cvState();cvDraw();});
+  const up=()=>{if(!cDrag)return;const d=cDrag;cDrag=null;
+    if(cNight){if(cvPlaced(d))d.lock=true;else{d.x=d.hx;d.y=d.hy;}}
+    cvState(true);cvDraw();};
+  cc.addEventListener('pointerup',up);cc.addEventListener('pointercancel',up);}
+document.getElementById('cvRe').onclick=cvReset;
+cvLv.onclick=()=>{cLvI=(cLvI+1)%CL.length;cvLv.textContent='難度：'+CL[cLvI][0];cvReset();};
+cvMode.onclick=()=>{cNight=!cNight;cvMode.textContent='玩法：'+(cNight?'夜市規則':'可以調整');cvReset();};
+addEventListener('resize',()=>{if(cur==='cover')cvFit();});
 }
 
 /* ---------- 離線存檔 ---------- */
 {
 const off=document.getElementById('off');
 function tip(s){off.textContent=s;off.classList.add('show');setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 3 版';
+const VER='第 4 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

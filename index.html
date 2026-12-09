@@ -157,13 +157,12 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     </div>
   </section>
   <section id="cover" hidden>
-    <p class="hint">把三個圓片拖到紅色大圓上，蓋住越多分數越高。<br>兩指張開或按 ＋ 可以放大，拖空白處移動畫面。</p>
+    <p class="hint">把三個圓片拖到紅色大圓上，蓋住越多分數越高。<br>圓片放下就固定；兩指張開或按 ＋ 可以放大。</p>
     <div id="ccWrap"><canvas id="cc"></canvas><div id="cvZoom"><span id="cvZ"></span><button id="cvIn" aria-label="放大">＋</button><button id="cvOut" aria-label="縮小">－</button></div></div>
     <div id="cvMsg"></div>
     <div class="row">
       <button class="btn ghost" id="cvRe">重來</button>
       <button class="btn ghost" id="cvLv">難度：入門</button>
-      <button class="btn ghost" id="cvMode">玩法：可以調整</button>
     </div>
   </section>
   <section id="sort" hidden>
@@ -424,12 +423,12 @@ snInit();
 /* ---------- 蓋圓 ---------- */
 /* 三個一樣大的圓片要蓋住一個大圓，圓片半徑至少要大圓的 0.866 倍才蓋得住；
    難度越高圓片越小，位置就要放得越準 */
-const cc=document.getElementById('cc'),cg=cc.getContext('2d'),cvMsg=document.getElementById('cvMsg'),cvLv=document.getElementById('cvLv'),cvMode=document.getElementById('cvMode');
+const cc=document.getElementById('cc'),cg=cc.getContext('2d'),cvMsg=document.getElementById('cvMsg'),cvLv=document.getElementById('cvLv');
 const CL=[['入門',.93],['進階',.89],['高手',.87]];
-/* 高手：圓片蓋上去後看不到底下大圓的輪廓，要靠記位置 */
+/* 三級規則完全一樣，只差圓片大小：圓片蓋住後看不到大圓輪廓、放下就固定、第三片放下才揭曉分數 */
 let cBest={};try{cBest=JSON.parse(localStorage.getItem('cvBest')||'{}');}catch(_){}
-const cvKey=()=>cLvI+(cNight?'n':'a');
-let cW=0,cH=0,cR=0,cT=[0,0],cr=0,discs=[],cLvI=0,cNight=false,cDrag=null,cWon=false;
+const cvKey=()=>cLvI+'n';
+let cW=0,cH=0,cR=0,cT=[0,0],cr=0,discs=[],cLvI=0,cDrag=null,cWon=false,cShown=false;
 /* 視野：cz 放大倍率（1～4），cvx、cvy 是畫面左上角對應到的位置 */
 let cz=1,cvx=0,cvy=0;
 const cvClamp=()=>{cz=Math.max(1,Math.min(4,cz));cvx=Math.max(0,Math.min(cW-cW/cz,cvx));cvy=Math.max(0,Math.min(cH-cH/cz,cvy));};
@@ -439,7 +438,7 @@ function cvFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=
   if(w===cW&&h===cH){cvDraw();return;}
   cW=w;cH=h;cc.style.width=w+'px';cc.style.height=h+'px';cc.width=w*d;cc.height=h*d;cg.setTransform(d,0,0,d,0,0);
   cR=Math.min(w*.3,h*.235);cT=[w/2,cR*1.5];cvReset();}
-function cvReset(){cr=CL[cLvI][1]*cR;discs=[0,1,2].map(i=>({si:i,x:cW*(.24+.26*i),y:cH-cr*.62,hx:cW*(.24+.26*i),hy:cH-cr*.62,lock:false}));cWon=false;cDrag=null;cz=1;cvx=cvy=0;cvState();cvDraw();}
+function cvReset(){cr=CL[cLvI][1]*cR;discs=[0,1,2].map(i=>({si:i,x:cW*(.24+.26*i),y:cH-cr*.62,hx:cW*(.24+.26*i),hy:cH-cr*.62,lock:false}));cWon=false;cShown=false;cDrag=null;cz=1;cvx=cvy=0;cvState();cvDraw();}
 const cvPlaced=d=>Math.hypot(d.x-cT[0],d.y-cT[1])<cR+cr*.6;
 function cvCover(){const st=cR/80,r2=cr*cr;let tot=0,hit=0;
   for(let y=-cR;y<=cR;y+=st)for(let x=-cR;x<=cR;x+=st){if(x*x+y*y>cR*cR)continue;tot++;const px=cT[0]+x,py=cT[1]+y;
@@ -447,30 +446,30 @@ function cvCover(){const st=cR/80,r2=cr*cr;let tot=0,hit=0;
   let edge=true;for(let k=0;k<360&&edge;k++){const a=k*Math.PI/180,px=cT[0]+Math.cos(a)*cR,py=cT[1]+Math.sin(a)*cR;
     edge=discs.some(d=>(px-d.x)**2+(py-d.y)**2<=r2+.5);}
   return{pct:hit/tot*100,full:hit===tot&&edge};}
-/* 分數 = 蓋住的比例，滿分 100，顯示到小數兩位（內部用整數存，避免小數誤差）；fin 表示手放開了，這時才記最高紀錄 */
-function cvState(fin){const c=cvCover(),p=c.full?100:Math.min(99.99,Math.floor(c.pct*100)/100),sc=Math.round(p*100),n=discs.filter(cvPlaced).length,k=discs.filter(d=>d.lock).length,done=cNight?k===3:n===3;
-  const won=c.full&&done;if(won&&!cWon&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}cWon=won;
+/* 分數 = 蓋住的比例，滿分 100，顯示到小數兩位（內部用整數存，避免小數誤差）；擺放途中不顯示分數 */
+const cvF=v=>v>=10000?'100':(v/100).toFixed(2);
+function cvState(){if(cShown)return;const k=discs.filter(d=>d.lock).length,best=cBest[cvKey()]||0;
+  cWon=false;cvMsg.textContent=k||!best?`已放 ${k} 片，放下就不能再動`:`最高 ${cvF(best)} 分`;}
+function cvReveal(){const c=cvCover(),p=c.full?100:Math.min(99.99,Math.floor(c.pct*100)/100),sc=Math.round(p*100);
+  cShown=true;cDrag=null;cWon=c.full;
+  if(cWon&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}
   let best=cBest[cvKey()]||0,nb=false;
-  if(fin&&done&&sc>best){best=cBest[cvKey()]=sc;nb=true;try{localStorage.setItem('cvBest',JSON.stringify(cBest));}catch(_){}}
-  if(cNight&&k<3){cvMsg.textContent=`已放 ${k} 片，放下就不能再動`;return;}
-  const f=v=>v>=10000?'100':(v/100).toFixed(2);
-  if(!n){cvMsg.textContent=best?`最高 ${f(best)} 分`:'';return;}
-  cvMsg.textContent=(won?'完全蓋住了！':'')+`${f(sc)} 分`+(nb?'　刷新紀錄！':best?`　最高 ${f(best)} 分`:'');}
+  if(sc>best){best=cBest[cvKey()]=sc;nb=true;try{localStorage.setItem('cvBest',JSON.stringify(cBest));}catch(_){}}
+  cvMsg.textContent=(cWon?'完全蓋住了！':'')+`${cvF(sc)} 分`+(nb?'　刷新紀錄！':`　最高 ${cvF(best)} 分`);cvDraw();}
 function cvDraw(){if(!cW)return;const dp=devicePixelRatio||1;cg.setTransform(dp,0,0,dp,0,0);cg.clearRect(0,0,cW,cH);cg.setTransform(dp*cz,0,0,dp*cz,-cvx*dp*cz,-cvy*dp*cz);
   cg.fillStyle='#ff6f61';cg.beginPath();cg.arc(cT[0],cT[1],cR,0,7);cg.fill();
   /* 圓片不畫外框；三片用深淺略有不同的顏色，疊在一起還分得出來；拖動中的那片加陰影 */
   for(const d of discs){cg.fillStyle=(d.lock?['#9fdccd','#8dd0c0','#7bc4b3']:['#d6f8f0','#bfeee2','#a8e3d4'])[d.si];
     if(d===cDrag){cg.shadowColor='rgba(0,0,0,.45)';cg.shadowBlur=16;}cg.beginPath();cg.arc(d.x,d.y,cr,0,7);cg.fill();cg.shadowBlur=0;
     cg.fillStyle='rgba(6,48,58,.35)';cg.beginPath();cg.arc(d.x,d.y,3/cz,0,7);cg.fill();}
-  if(!cWon&&cLvI<CL.length-1){cg.setLineDash([5/cz,6/cz]);cg.lineWidth=1.5/cz;cg.strokeStyle='rgba(6,48,58,.55)';cg.beginPath();cg.arc(cT[0],cT[1],cR,0,7);cg.stroke();cg.setLineDash([]);}
   if(cWon){cg.lineWidth=5/cz;cg.strokeStyle='rgba(255,210,77,.9)';cg.beginPath();cg.arc(cT[0],cT[1],cR+6/cz,0,7);cg.stroke();}
   cc.dataset.v=[cz,cvx,cvy].join();document.getElementById('cvZ').textContent=cz>1.01?cz.toFixed(1)+'×':'';}
 {const pts=new Map();let ox=0,oy=0,mode='',p0=null,v0=null,d0=1,z0=1,wm=null,dragId=null,bx=0,by=0;
   const sp=e=>{const r=cc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
   const wp=q=>[q[0]/cz+cvx,q[1]/cz+cvy];
   const drop=()=>{if(!cDrag)return;const d=cDrag;cDrag=null;dragId=null;
-    if(cNight){if(cvPlaced(d))d.lock=true;else{d.x=d.hx;d.y=d.hy;}}
-    cvState(true);cvDraw();};
+    if(cvPlaced(d))d.lock=true;else{d.x=d.hx;d.y=d.hy;}
+    if(discs.every(q=>q.lock))cvReveal();else{cvState();cvDraw();}};
   cc.addEventListener('pointerdown',e=>{const q=sp(e);pts.set(e.pointerId,q);try{cc.setPointerCapture(e.pointerId);}catch(_){}
     if(pts.size===1){const[x,y]=wp(q);mode='pan';p0=q;v0=[cvx,cvy];
       for(let i=discs.length-1;i>=0;i--){const d=discs[i];if(d.lock)continue;if(Math.hypot(x-d.x,y-d.y)<=cr){cDrag=d;dragId=e.pointerId;mode='drag';ox=x-d.x;oy=y-d.y;bx=d.x;by=d.y;discs.splice(i,1);discs.push(d);cvDraw();break;}}}
@@ -478,7 +477,7 @@ function cvDraw(){if(!cW)return;const dp=devicePixelRatio||1;cg.setTransform(dp,
       if(mode==='drag'&&cDrag){cDrag.x=bx;cDrag.y=by;cDrag=null;dragId=null;cvState();}
       const[a,b]=[...pts.values()];mode='pinch';d0=Math.hypot(a[0]-b[0],a[1]-b[1])||1;z0=cz;wm=wp([(a[0]+b[0])/2,(a[1]+b[1])/2]);}});
   cc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const q=sp(e);pts.set(e.pointerId,q);
-    if(mode==='drag'){if(e.pointerId!==dragId||!cDrag)return;const[x,y]=wp(q);cDrag.x=Math.max(0,Math.min(cW,x-ox));cDrag.y=Math.max(0,Math.min(cH,y-oy));if(!cNight)cvState();cvDraw();}
+    if(mode==='drag'){if(e.pointerId!==dragId||!cDrag)return;const[x,y]=wp(q);cDrag.x=Math.max(0,Math.min(cW,x-ox));cDrag.y=Math.max(0,Math.min(cH,y-oy));cvDraw();}
     else if(mode==='pinch'&&pts.size>=2){const[a,b]=[...pts.values()],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;cz=z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0;cvClamp();cvx=wm[0]-mx/cz;cvy=wm[1]-my/cz;cvClamp();cvDraw();}
     else if(mode==='pan'&&cz>1.01){cvx=v0[0]-(q[0]-p0[0])/cz;cvy=v0[1]-(q[1]-p0[1])/cz;cvClamp();cvDraw();}});
   const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
@@ -490,7 +489,6 @@ document.getElementById('cvIn').onclick=()=>cvZoom(1.5);
 document.getElementById('cvOut').onclick=()=>cvZoom(1/1.5);
 document.getElementById('cvRe').onclick=cvReset;
 cvLv.onclick=()=>{cLvI=(cLvI+1)%CL.length;cvLv.textContent='難度：'+CL[cLvI][0];cvReset();};
-cvMode.onclick=()=>{cNight=!cNight;cvMode.textContent='玩法：'+(cNight?'放下就固定':'可以調整');cvReset();};
 addEventListener('resize',()=>{if(cur==='cover')cvFit();});
 }
 
@@ -498,7 +496,7 @@ addEventListener('resize',()=>{if(cur==='cover')cvFit();});
 {
 const off=document.getElementById('off');
 function tip(s){off.textContent=s;off.classList.add('show');setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 7 版';
+const VER='第 8 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

@@ -15,6 +15,9 @@
 :root{color-scheme:dark;--bg:#0d2b3e;--deep:#081c29;--ink:#eaf6f4;--soft:#9cc3cc;--coral:#ff8a73;--glass:#7fd6c2;--card:#16405a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none}
+/* 底色直接畫在最外層，另外鋪一層漸層；避免 iPhone 上背景變成全黑 */
+html{background:#0d2b3e}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,var(--bg),var(--deep));pointer-events:none}
 body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,var(--bg),var(--deep));color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 header{padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 h1{margin:0;font-size:24px;letter-spacing:-.01em;font-weight:700}
@@ -669,7 +672,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 13 版';
+const VER='第 14 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

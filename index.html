@@ -363,7 +363,7 @@ tNew();
 /* 撞牆不會結束，會從另一邊穿出來；碰到自己的身體，這一局才結束 */
 const sv=document.getElementById('sv'),sx=sv.getContext('2d'),snS=document.getElementById('snS'),snB=document.getElementById('snB'),snMsg=document.getElementById('snMsg'),snGo=document.getElementById('snGo'),snSp=document.getElementById('snSp');
 const SN=14,SPD=[['慢',230],['中',165],['快',115]];
-let sn=[],sDir=[1,0],turns=[],food=null,snScore=0,snBest=0,snState='ready',snTimer=null,spd=0,snPx=0;
+let sn=[],sDir=[1,0],turns=[],food=null,snScore=0,snBest=0,snState='ready',snTimer=null,spd=0,snPx=0,snLast=0;
 try{snBest=+localStorage.getItem('snBest')||0;}catch(_){}
 function snFit(){const m=document.querySelector('main'),s=Math.floor(Math.max(168,Math.min(m.clientWidth*.92,m.clientHeight-250,440))/SN)*SN,d=devicePixelRatio||1;
   sv.style.width=sv.style.height=s+'px';sv.width=sv.height=s*d;sx.setTransform(d,0,0,d,0,0);snPx=s/SN;snDraw();}
@@ -372,8 +372,11 @@ function snInit(){sn=[[5,7],[4,7],[3,7]];sDir=[1,0];turns=[];snScore=0;snState='
 function snUI(){snS.textContent=snScore;snB.textContent=snBest;
   snGo.textContent=snState==='run'?'暫停':snState==='over'?'再玩一次':snState==='pause'?'繼續':'開始';
   snMsg.textContent=snState==='ready'?'推右下角搖桿，或在畫面上滑動開始':snState==='pause'?'暫停中':snState==='over'?`這一局吃了 ${snScore} 顆，做得很好`:'';}
-function snStop(){clearInterval(snTimer);snTimer=null;}
-function snRun(){if(snState==='over')snInit();snState='run';snStop();snTimer=setInterval(snStep,SPD[spd][1]);snUI();}
+function snStop(){clearTimeout(snTimer);snTimer=null;}
+/* 每走一步再排下一步，這樣轉向時可以把下一步提前，不用等固定的節拍 */
+function snSched(ms){clearTimeout(snTimer);snTimer=setTimeout(snTick,ms);}
+function snTick(){snLast=performance.now();snStep();if(snState==='run')snSched(SPD[spd][1]);}
+function snRun(fast){if(snState==='over')snInit();snState='run';snSched(fast?60:SPD[spd][1]);snUI();}
 function snPause(){if(snState==='run'){snState='pause';snStop();snUI();}}
 function snEnd(){snState='over';snStop();if(snScore>snBest){snBest=snScore;try{localStorage.setItem('snBest',snBest);}catch(_){}}snUI();snDraw();}
 function snStep(){if(turns.length)sDir=turns.shift();
@@ -384,8 +387,10 @@ function snStep(){if(turns.length)sDir=turns.shift();
   else sn.pop();
   snDraw();}
 function snTurn(dx,dy){if(snState==='over')return;const last=turns.length?turns[turns.length-1]:sDir;
-  if(!(last[0]===-dx&&last[1]===-dy)&&!(last[0]===dx&&last[1]===dy)&&turns.length<2)turns.push([dx,dy]);
-  if(snState!=='run')snRun();}
+  const ok=!(last[0]===-dx&&last[1]===-dy)&&!(last[0]===dx&&last[1]===dy)&&turns.length<2;if(ok)turns.push([dx,dy]);
+  if(snState!=='run'){snRun(true);return;}
+  /* 轉向立刻生效：離上一步已過四成節拍就馬上走，否則等到四成（避免狂按變成加速） */
+  if(ok&&turns.length===1){const el=performance.now()-snLast,min=SPD[spd][1]*.4;if(el>=min){clearTimeout(snTimer);snTick();}else snSched(min-el);}}
 function snRR(x,y,w,h,r){sx.beginPath();sx.moveTo(x+r,y);sx.arcTo(x+w,y,x+w,y+h,r);sx.arcTo(x+w,y+h,x,y+h,r);sx.arcTo(x,y+h,x,y,r);sx.arcTo(x,y,x+w,y,r);sx.closePath();}
 function snDraw(){const c=snPx;if(!c)return;const S=c*SN;sx.clearRect(0,0,S,S);
   sx.fillStyle='rgba(255,255,255,.06)';snRR(0,0,S,S,14);sx.fill();
@@ -398,15 +403,17 @@ function snDraw(){const c=snPx;if(!c)return;const S=c*SN;sx.clearRect(0,0,S,S);
 /* 在遊戲畫面任何地方滑動都可以轉向（搖桿和按鈕除外） */
 {const sec=document.getElementById('snake');let px=0,py=0,dn=false;
   sec.addEventListener('pointerdown',e=>{if(e.target.closest('#joy,button'))return;dn=true;px=e.clientX;py=e.clientY;});
-  sec.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-px,dy=e.clientY-py;if(Math.abs(dx)<16&&Math.abs(dy)<16)return;
+  sec.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-px,dy=e.clientY-py;if(Math.abs(dx)<11&&Math.abs(dy)<11)return;
     px=e.clientX;py=e.clientY;if(Math.abs(dx)>Math.abs(dy))snTurn(dx>0?1:-1,0);else snTurn(0,dy>0?1:-1);});
   const up=()=>{dn=false;};sec.addEventListener('pointerup',up);sec.addEventListener('pointercancel',up);}
 /* 搖桿：推向哪一邊，蛇就轉向哪一邊；按住拖動可以連續轉 */
 {const joy=document.getElementById('joy'),knob=document.getElementById('knob');let id=null,sent='';
   const mv=e=>{const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
     const d=Math.hypot(dx,dy),m=34;if(d>m){dx*=m/d;dy*=m/d;}knob.style.transform=`translate(${dx}px,${dy}px)`;
-    if(d<14){sent='';return;}
-    const v=Math.abs(dx)>Math.abs(dy)?[dx>0?1:-1,0]:[0,dy>0?1:-1],k=v.join();if(k!==sent){sent=k;snTurn(v[0],v[1]);}};
+    if(d<8){sent='';return;}
+    /* 已經推向左右時，上下要明顯比較大才換成上下（反過來也一樣），手指在斜角抖動時不會亂轉 */
+    const ax=Math.abs(dx),ay=Math.abs(dy),h=sent?sent.endsWith(',0'):null,horiz=h===null?ax>ay:h?ax*1.25>ay:ax>ay*1.25;
+    const v=horiz?[dx>0?1:-1,0]:[0,dy>0?1:-1],k=v.join();if(k!==sent){sent=k;snTurn(v[0],v[1]);}};
   joy.addEventListener('pointerdown',e=>{id=e.pointerId;try{joy.setPointerCapture(id);}catch(_){}joy.classList.add('on');mv(e);});
   joy.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e);});
   const end=e=>{if(e.pointerId!==id)return;id=null;sent='';joy.classList.remove('on');knob.style.transform='';};
@@ -509,7 +516,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 function tip(s){off.textContent=s;off.classList.add('show');setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 9 版';
+const VER='第 10 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

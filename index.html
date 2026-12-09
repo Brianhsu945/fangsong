@@ -18,7 +18,7 @@ html,body{height:100%;position:fixed;inset:0;width:100%;overflow:hidden;overscro
 body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,var(--bg),var(--deep));color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 header{padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 h1{margin:0;font-size:24px;letter-spacing:-.01em;font-weight:700}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:24px;width:100%}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:24px;width:100%}
 nav button{border:0;background:none;color:var(--soft);font:inherit;font-size:15px;padding:9px 6px;border-radius:999px;cursor:pointer;min-height:40px;white-space:nowrap}
 nav button[aria-selected=true]{background:var(--ink);color:var(--deep);font-weight:700}
 main{flex:1;position:relative;min-height:0}
@@ -108,6 +108,17 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #cb{display:block;margin-top:2px;touch-action:none}
 #brBtn{min-width:210px;height:62px;border-radius:999px;border:0;background:var(--coral);color:#2b0d07;font:inherit;font-size:20px;font-weight:800;cursor:pointer;touch-action:none;box-shadow:0 6px 0 rgba(0,0,0,.28);user-select:none;-webkit-user-select:none}
 #brBtn.on{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28);background:#ffb199}
+#menu{position:fixed;inset:0;z-index:20;background:linear-gradient(180deg,var(--bg),var(--deep));padding:calc(env(safe-area-inset-top,0px) + 14px) max(5vw,16px) calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-direction:column}
+.mh{display:flex;justify-content:space-between;align-items:center}
+.mh h2{margin:0;font-size:24px}
+#mClose{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:var(--ink);font-size:18px;cursor:pointer}
+#mTip{margin:10px 0 12px;min-height:22px}
+#mGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mi{display:flex;background:rgba(255,255,255,.08);border-radius:16px;overflow:hidden}
+.mi.cur{outline:2px solid var(--glass);outline-offset:-2px}
+.mg{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:19px;font-weight:700;padding:18px 4px 18px 16px;text-align:left;cursor:pointer}
+.ms{border:0;background:none;color:var(--soft);font-size:24px;width:54px;cursor:pointer}
+.ms.on{color:#ffd24d}
 #off{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(8,28,41,.92);color:var(--glass);border:1px solid rgba(127,214,194,.4);padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;z-index:9}
 #off.show{opacity:1}
 @media (prefers-reduced-motion:reduce){.c{transition:none}}
@@ -116,18 +127,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 <body>
 <header>
   <div class="hd"><h1>放鬆一下</h1><button id="upd">檢查更新</button></div>
-  <nav role="tablist">
-    <button data-t="bubbles" aria-selected="true">泡泡</button>
-    <button data-t="cards" aria-selected="false">翻牌</button>
-    <button data-t="breath" aria-selected="false">呼吸</button>
-    <button data-t="slide" aria-selected="false">拼圖</button>
-    <button data-t="paint" aria-selected="false">塗色</button>
-    <button data-t="sort" aria-selected="false">倒沙</button>
-    <button data-t="snake" aria-selected="false">貪吃蛇</button>
-    <button data-t="cover" aria-selected="false">蓋圓</button>
-    <button data-t="tick" aria-selected="false">壓秒</button>
-    <button data-t="beer" aria-selected="false">倒啤酒</button>
-  </nav>
+  <nav role="tablist"></nav>
 </header>
 <main>
   <section id="bubbles">
@@ -203,20 +203,48 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     </div>
   </section>
 </main>
+<div id="menu" hidden>
+  <div class="mh"><h2>選擇遊戲</h2><button id="mClose" aria-label="關閉">✕</button></div>
+  <p class="hint" id="mTip"></p>
+  <div id="mGrid"></div>
+</div>
 <div id="off" role="status"></div>
 <div id="strm"></div>
 
 <script>
 {
-const tabs=document.querySelectorAll('nav button');
-let cur='bubbles';
-function show(t){cur=t;tabs.forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+/* 全部遊戲放在選單裡；上方只放「選單」和最多三個我的最愛，點了馬上切換 */
+const GAMES=[['bubbles','泡泡'],['cards','翻牌'],['breath','呼吸'],['slide','拼圖'],['paint','塗色'],['sort','倒沙'],['snake','貪吃蛇'],['cover','蓋圓'],['tick','壓秒'],['beer','倒啤酒']],GN=Object.fromEntries(GAMES);
+const navEl=document.querySelector('nav'),menu=document.getElementById('menu'),mGrid=document.getElementById('mGrid'),mTip=document.getElementById('mTip');
+let cur='bubbles',favs=['bubbles','breath','cards'];
+try{const f=JSON.parse(localStorage.getItem('favs')||'null');if(Array.isArray(f))favs=f.filter((x,i)=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(GN,x)&&f.indexOf(x)===i).slice(0,3);}catch(_){}
+/* 現在玩的遊戲不在最愛裡時，選單鈕會顯示它的名字 */
+function navDraw(){const inF=favs.includes(cur);navEl.style.gridTemplateColumns=`repeat(${favs.length+1},1fr)`;
+  navEl.innerHTML=`<button id="mOpen" aria-selected="${!inF}">☰ ${inF?'選單':GN[cur]}</button>`+favs.map(t=>`<button data-t="${t}" aria-selected="${t===cur}">${GN[t]}</button>`).join('');}
+function menuDraw(){mGrid.innerHTML=GAMES.map(([t,n])=>{const f=favs.includes(t);return `<div class="mi${t===cur?' cur':''}"><button class="mg" data-t="${t}">${n}</button><button class="ms${f?' on':''}" data-f="${t}" aria-label="${f?'取消最愛':'加入最愛'}">${f?'★':'☆'}</button></div>`;}).join('');}
+function menuOpen(){snPause();if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
+  mTip.textContent='點 ☆ 加入我的最愛，最多 3 個，會出現在上方';menuDraw();menu.hidden=false;}
+/* 小螢幕：量出目前畫面超出底部多少，方形棋盤就等量縮小 */
+function secOver(id){const mb=document.querySelector('main').getBoundingClientRect().bottom;let b=0;
+  for(const e of document.getElementById(id).querySelectorAll('*')){const q=e.getBoundingClientRect();if(q.height)b=Math.max(b,q.bottom);}return Math.ceil(b-mb);}
+const SQ={cards:'grid',slide:'board',paint:'mand'};
+function squeeze(){const id=SQ[cur];if(!id)return;const el=document.getElementById(id);el.style.width='';const o=secOver(cur);if(o>0)el.style.width=Math.max(150,el.offsetWidth-o)+'px';}
+addEventListener('resize',squeeze);
+function show(t){cur=t;navDraw();
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
-  if(t==='bubbles')fit(); if(t!=='breath')stopBreath();
+  if(t==='bubbles')fit(); if(t!=='breath')stopBreath(); squeeze();
   if(t==='sort')tDraw(); if(t==='snake')snFit();else snPause(); if(t==='cover')cvFit();
   if(t==='tick'){if(!tkRun&&tkBtn.textContent==='開始')tkIdle();}else if(tkRun)tkIdle();
   if(t==='beer')brFit();else if(brState==='pour'||brState==='settle')brNew();}
-tabs.forEach(b=>b.onclick=()=>show(b.dataset.t));
+navEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mOpen')menuOpen();else show(b.dataset.t);};
+mGrid.onclick=e=>{const f=e.target.closest('.ms');
+  if(f){const t=f.dataset.f,i=favs.indexOf(t);
+    if(i>=0)favs.splice(i,1);else if(favs.length>=3){mTip.textContent='我的最愛最多 3 個，請先點 ★ 取消一個';return;}else favs.push(t);
+    try{localStorage.setItem('favs',JSON.stringify(favs));}catch(_){}
+    mTip.textContent=favs.length?'我的最愛：'+favs.map(x=>GN[x]).join('、'):'還沒有我的最愛';menuDraw();navDraw();return;}
+  const g=e.target.closest('.mg');if(g){menu.hidden=true;show(g.dataset.t);}};
+document.getElementById('mClose').onclick=()=>{menu.hidden=true;};
+navDraw();
 
 /* ---------- 泡泡 ---------- */
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),bs=document.getElementById('bs');
@@ -255,17 +283,18 @@ const shapes=[
  '<path d="M50 8 86 50 50 92 14 50z" fill="#3c6fd1"/>',
  '<g fill="#e98bb5"><circle cx="50" cy="28" r="16"/><circle cx="72" cy="50" r="16"/><circle cx="50" cy="72" r="16"/><circle cx="28" cy="50" r="16"/></g><circle cx="50" cy="50" r="11" fill="#f7c948"/>'];
 const grid=document.getElementById('grid'),mv=document.getElementById('moves'),win=document.getElementById('win');
-let open=[],moves=0,done=0,lock=false;
+let open=[],moves=0,done=0,lock=false,dealN=0;
 function deal(){const d=[...shapes.keys(),...shapes.keys()];
   for(let i=d.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]];}
   grid.innerHTML=d.map(k=>`<button class="c" data-k="${k}" aria-label="卡片"><svg viewBox="0 0 100 100">${shapes[k]}</svg></button>`).join('');
-  open=[];moves=0;done=0;lock=false;mv.textContent=0;win.textContent='';}
+  open=[];moves=0;done=0;lock=false;dealN++;mv.textContent=0;win.textContent='';}
 grid.onclick=e=>{const c=e.target.closest('.c');if(!c||lock||c.classList.contains('up')||c.classList.contains('done'))return;
   c.classList.add('up');open.push(c);
-  if(open.length===2){moves++;mv.textContent=moves;const[a,b]=open;
-    if(a.dataset.k===b.dataset.k){setTimeout(()=>{a.className=b.className='c done';open=[];done++;
+  if(open.length===2){moves++;mv.textContent=moves;const[a,b]=open,n=dealN;lock=true;
+    /* 等動畫的這段時間先鎖住；中途重新洗牌的話，舊的這一手就作廢 */
+    if(a.dataset.k===b.dataset.k){setTimeout(()=>{if(n!==dealN)return;a.className=b.className='c done';open=[];lock=false;done++;
       if(done===shapes.length)win.textContent=`全部配對完成！共翻 ${moves} 次，做得很好`;},350);}
-    else{lock=true;setTimeout(()=>{a.classList.remove('up');b.classList.remove('up');open=[];lock=false;},800);}}};
+    else{setTimeout(()=>{if(n!==dealN)return;a.classList.remove('up');b.classList.remove('up');open=[];lock=false;},800);}}};
 document.getElementById('again').onclick=deal;deal();
 
 /* ---------- 呼吸 ---------- */
@@ -276,7 +305,7 @@ function phase(i){const[w,s,sc]=steps[i];ot.textContent=w;orb.style.transition=`
   ot.style.transform=`scale(${1/sc})`;
   if(i===0){rounds++;cnt.textContent=`第 ${rounds} 輪　點圓圈可暫停`;}
   bt=setTimeout(()=>phase((i+1)%3),s*1000);}
-function stopBreath(){clearTimeout(bt);on=false;orb.style.transition='transform .6s';orb.style.transform='scale(.45)';ot.style.transform='scale(2.2)';ot.textContent='開始';cnt.textContent=rounds?`已完成 ${rounds} 輪，點圓圈繼續`:'點圓圈開始';}
+function stopBreath(){clearTimeout(bt);if(on&&rounds>0)rounds--;on=false;orb.style.transition='transform .6s';orb.style.transform='scale(.45)';ot.style.transform='scale(2.2)';ot.textContent='開始';cnt.textContent=rounds?`已完成 ${rounds} 輪，點圓圈繼續`:'點圓圈開始';}
 orb.onclick=()=>{if(on){stopBreath();return;}on=true;phase(0);};
 
 /* ---------- 拼圖 ---------- */
@@ -347,13 +376,17 @@ function tNew(){const L=LV[lv],nb=L.rows*L.side*2;let ts;
     if(!tDone(ts)&&tSolvable(ts))break;}
   tStart=tCopy(ts);tReset();}
 function tReset(){if(tBusy)return;tubes=tCopy(tStart);tHist=[];tSel=-1;tm=0;tWon=false;tWin.textContent='';tDraw();}
+let tSq={k:'',h:0};
 function tDraw(){const L=LV[lv],n=tubes.length-1,per=L.side;
   const bottle=i=>{const t=tubes[i],big=i===n,u=100/capOf(tubes,i),ok=!big&&tFull(t),from=i===tSel?t.length-tRun(t):99;
     return `<button class="bt${big?' big':''}${i===tSel?' sel':''}${ok?' ok':''}" data-i="${i}" aria-label="${big?'大瓶':'第 '+(i+1)+' 瓶'}"><span class="nk"></span><span class="bd">${t.map((c,k)=>`<i data-c="${c}"${k>=from?' class="go"':''} style="height:${u}%;background-color:${sc[c]}"></i>`).join('')}</span></button>`;};
   const col=side=>{let h='';for(let r=0;r<L.rows;r++){h+='<div class="shelf">';for(let k=0;k<per;k++)h+=bottle(r*per*2+side*per+k);h+='</div>';}return `<div class="col">${h}</div>`;};
   const mh=document.querySelector('main').clientHeight,bw=Math.min(innerWidth*.11,46);
-  rack.style.setProperty('--rows',L.rows);rack.style.setProperty('--bh',Math.max(60,Math.min(bw*2.5,(mh-200)/L.rows-30))+'px');
-  rack.innerHTML=col(0)+bottle(n)+col(1);tMv.textContent=tm;}
+  const bh=Math.max(60,Math.min(bw*2.5,(mh-200)/L.rows-30)),key=mh+'|'+innerWidth+'|'+lv;
+  rack.style.setProperty('--rows',L.rows);rack.style.setProperty('--bh',(tSq.k===key?tSq.h:bh)+'px');
+  rack.innerHTML=col(0)+bottle(n)+col(1);tMv.textContent=tm;
+  /* 小螢幕還是超出時，把瓶子再縮矮；同一個畫面大小只量一次 */
+  if(cur==='sort'&&tSq.k!==key&&tSel<0){const o=secOver('sort');tSq={k:key,h:o>0?Math.max(30,bh-o/L.rows-1):bh};if(o>0)rack.style.setProperty('--bh',tSq.h+'px');}}
 function pour(i,j){tHist.push(tCopy(tubes));const n=tubes.length-1,a=tubes[i],d=tubes[j],c=tTop(a),m=Math.min(tRun(a),capOf(tubes,j)-d.length);
   const fin=()=>{for(let q=0;q<m;q++)d.push(a.pop());tm++;tSel=-1;tBusy=false;
     if(tDone(tubes)){tWon=true;tWin.textContent=`全部分好了！共倒 ${tm} 次，做得很好`;}
@@ -393,7 +426,7 @@ tNew();
 const sv=document.getElementById('sv'),sx=sv.getContext('2d'),snS=document.getElementById('snS'),snB=document.getElementById('snB'),snMsg=document.getElementById('snMsg'),snGo=document.getElementById('snGo'),snSp=document.getElementById('snSp');
 const SN=14,SPD=[['慢',230],['中',165],['快',115]];
 let sn=[],sDir=[1,0],turns=[],food=null,snScore=0,snBest=0,snState='ready',snTimer=null,spd=0,snPx=0,snLast=0;
-try{snBest=+localStorage.getItem('snBest')||0;}catch(_){}
+try{snBest=Math.max(0,Math.floor(+localStorage.getItem('snBest'))||0);}catch(_){}
 function snFit(){const m=document.querySelector('main'),s=Math.floor(Math.max(168,Math.min(m.clientWidth*.92,m.clientHeight-250,440))/SN)*SN,d=devicePixelRatio||1;
   sv.style.width=sv.style.height=s+'px';sv.width=sv.height=s*d;sx.setTransform(d,0,0,d,0,0);snPx=s/SN;snDraw();}
 function snFood(){const free=[];for(let y=0;y<SN;y++)for(let x=0;x<SN;x++)if(!sn.some(p=>p[0]===x&&p[1]===y))free.push([x,y]);food=free.length?free[Math.random()*free.length|0]:null;}
@@ -442,7 +475,7 @@ function snDraw(){const c=snPx;if(!c)return;const S=c*SN;sx.clearRect(0,0,S,S);
 snGo.onclick=()=>{if(snState==='run')snPause();else snRun();};
 snSp.onclick=()=>{spd=(spd+1)%SPD.length;snSp.textContent='速度：'+SPD[spd][0];if(snState==='run')snRun();};
 addEventListener('keydown',e=>{if(cur!=='snake')return;const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(k){e.preventDefault();snTurn(k[0],k[1]);}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)snPause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){snPause();if(tkRun)tkIdle();}});
 addEventListener('resize',()=>{if(cur==='snake')snFit();if(cur==='sort')tDraw();});
 snInit();
 
@@ -452,13 +485,15 @@ snInit();
 const cc=document.getElementById('cc'),cg=cc.getContext('2d'),cvMsg=document.getElementById('cvMsg'),cvLv=document.getElementById('cvLv');
 const CL=[['入門',.93],['進階',.89],['高手',.87]];
 /* 三級規則完全一樣，只差圓片大小：圓片蓋住後看不到大圓輪廓、放下就固定、第三片放下才揭曉分數 */
-let cBest={};try{cBest=JSON.parse(localStorage.getItem('cvBest')||'{}');}catch(_){}
+/* 讀最高分：存檔壞掉或格式不對就當作沒有紀錄 */
+function loadBest(k){const o={};try{const v=JSON.parse(localStorage.getItem(k)||'{}');if(v&&typeof v==='object')for(const i in v)if(typeof v[i]==='number'&&isFinite(v[i])&&v[i]>=0)o[i]=v[i];}catch(_){}return o;}
+let cBest=loadBest('cvBest');
 const cvKey=()=>cLvI+'n';
 let cW=0,cH=0,cR=0,cT=[0,0],cr=0,discs=[],cLvI=0,cDrag=null,cWon=false,cShown=false;
 /* 視野：cz 放大倍率（1～4），cvx、cvy 是畫面左上角對應到的位置 */
 let cz=1,cvx=0,cvy=0;
 const cvClamp=()=>{cz=Math.max(1,Math.min(4,cz));cvx=Math.max(0,Math.min(cW-cW/cz,cvx));cvy=Math.max(0,Math.min(cH-cH/cz,cvy));};
-function cvFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(300,Math.min(m.clientHeight-216,w*1.32)));
+function cvFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(200,Math.min(m.clientHeight-216,w*1.32)));
   if(w===cW&&h===cH){cvDraw();return;}
   cW=w;cH=h;cc.style.width=w+'px';cc.style.height=h+'px';cc.width=w*d;cc.height=h*d;cg.setTransform(d,0,0,d,0,0);
   cR=Math.min(w*.3,h*.235);cT=[w/2,cR*1.5];cvReset();}
@@ -529,17 +564,17 @@ addEventListener('resize',()=>{if(cur==='cover')cvFit();});
 /* ---------- 壓秒 ---------- */
 /* 按開始後計時，再按一次停下來，看離目標秒數差多少；用按下那一刻的時間計算，不受畫面更新影響 */
 const tkDisp=document.getElementById('tkDisp'),tkMsg=document.getElementById('tkMsg'),tkBtn=document.getElementById('tkBtn'),tkT=document.getElementById('tkT'),tkS=document.getElementById('tkS');
-const TKT=[10,1];let tkI=0,tkBlind=false,tkRun=false,tk0=0,tkRaf=0,tkBest={};
-try{tkBest=JSON.parse(localStorage.getItem('tkBest')||'{}');}catch(_){}
+const TKT=[10,1];let tkI=0,tkBlind=false,tkRun=false,tk0=0,tkRaf=0,tkEnd=-1e9,tkBest={};
+tkBest=loadBest('tkBest');
 const tkKey=()=>TKT[tkI]+(tkBlind?'b':'v');
 function tkIdle(){tkRun=false;cancelAnimationFrame(tkRaf);tkBtn.textContent='開始';tkBtn.classList.remove('run');tkDisp.textContent='0.00';
   const b=tkBest[tkKey()];tkMsg.textContent=`目標 ${TKT[tkI].toFixed(2)} 秒`+(b==null?'':`\n最準紀錄：差 ${b.toFixed(2)} 秒`);}
 /* 「憑感覺」：10 秒的前 3 秒看得到，之後藏起來；1 秒的從頭就看不到 */
 function tkLoop(){if(!tkRun)return;const t=(performance.now()-tk0)/1000;tkDisp.textContent=tkBlind&&(TKT[tkI]<=1||t>=3)?'?.??':t.toFixed(2);tkRaf=requestAnimationFrame(tkLoop);}
 function tkPress(e){const now=e&&e.timeStamp>0?e.timeStamp:performance.now();
-  if(!tkRun){tkRun=true;tk0=now;tkBtn.textContent='停';tkBtn.classList.add('run');tkMsg.textContent=tkBlind?'憑感覺，時間到就按「停」':'時間到就按「停」';tkLoop();return;}
+  if(!tkRun){if(now-tkEnd<600)return;tkRun=true;tk0=now;tkBtn.textContent='停';tkBtn.classList.add('run');tkMsg.textContent=tkBlind?'憑感覺，時間到就按「停」':'時間到就按「停」';tkLoop();return;}
   if(now-tk0<120)return;
-  tkRun=false;cancelAnimationFrame(tkRaf);const tg=TKT[tkI],t=Math.round((now-tk0)/10)/100,d=Math.round(Math.abs(t-tg)*100)/100;
+  tkRun=false;tkEnd=now;cancelAnimationFrame(tkRaf);const tg=TKT[tkI],t=Math.round((now-tk0)/10)/100,d=Math.round(Math.abs(t-tg)*100)/100;
   tkDisp.textContent=t.toFixed(2);tkBtn.textContent='再一次';tkBtn.classList.remove('run');
   let best=tkBest[tkKey()],nb=false;if(best==null||d<best){best=tkBest[tkKey()]=d;nb=true;try{localStorage.setItem('tkBest',JSON.stringify(tkBest));}catch(_){}}
   if(d===0&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}
@@ -555,7 +590,7 @@ tkIdle();
 const cb=document.getElementById('cb'),bg=cb.getContext('2d'),brMsg=document.getElementById('brMsg'),brBtn=document.getElementById('brBtn'),brSp=document.getElementById('brSp');
 const BRS=[['慢',24],['中',36],['快',52]],brF=v=>v>=10000?'100':(v/100).toFixed(2);
 let bW=0,bH=0,brLv=0,brV=0,brState='ready',brT=0,brRaf=0,brMo=0,brI=0,brBest={},brBub=[],brTop=[],brIn=[],brFizz=0;
-try{brBest=JSON.parse(localStorage.getItem('brBest')||'{}');}catch(_){}
+brBest=loadBest('brBest');
 function brFit(){const m=document.querySelector('main'),d=devicePixelRatio||1;bW=Math.floor(Math.min(m.clientWidth*.8,330));bH=Math.floor(Math.max(200,Math.min(m.clientHeight-250,bW*1.3)));
   cb.style.width=bW+'px';cb.style.height=bH+'px';cb.width=bW*d;cb.height=bH*d;bg.setTransform(d,0,0,d,0,0);brDraw();}
 function brNew(){cancelAnimationFrame(brRaf);brLv=0;brState='ready';brV=BRS[brI][1]*(.85+Math.random()*.4);brBub=[];brFizz=0;
@@ -633,8 +668,8 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 /* ---------- 離線存檔 ---------- */
 {
 const off=document.getElementById('off');
-function tip(s){off.textContent=s;off.classList.add('show');setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 12 版';
+let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
+const VER='第 13 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;
@@ -647,7 +682,7 @@ if('serviceWorker' in navigator){
     tip('檢查中…');
     try{const reg=await navigator.serviceWorker.getRegistration();await reg.update();
       tip(reg.installing||reg.waiting?'找到新版，更新中…':'已是最新版（'+VER+'）');}
-    catch(_){tip('檢查失敗，稍後再試');}};
+    catch(_){tip('這次沒檢查到，稍後再試');}};
 }else tip('這個瀏覽器不支援離線使用');
 }
 </script>

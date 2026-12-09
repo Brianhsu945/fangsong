@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>放鬆一下</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -14,7 +14,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0d2b3e;--deep:#081c29;--ink:#eaf6f4;--soft:#9cc3cc;--coral:#ff8a73;--glass:#7fd6c2;--card:#16405a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html,body{height:100%;position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none}
 body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,var(--bg),var(--deep));color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","PingFang TC","Noto Sans TC",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 header{padding:14px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 h1{margin:0;font-size:24px;letter-spacing:-.01em;font-weight:700}
@@ -95,11 +95,9 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #joy.on #knob{transition:none}
 #cc{margin-top:2px;touch-action:none;display:block}
 #ccWrap{position:relative}
-#cvZoom{position:absolute;right:4px;top:8px;display:flex;flex-direction:column;gap:6px;align-items:center}
-#cvZoom button{width:42px;height:42px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);background:rgba(8,28,41,.82);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
-#cvZ{font-size:12px;color:var(--ink);background:rgba(8,28,41,.82);border-radius:999px;padding:1px 8px;min-height:18px}
+#cvZ{position:absolute;right:6px;top:8px;font-size:12px;color:var(--ink);background:rgba(8,28,41,.82);border-radius:999px;padding:1px 8px;pointer-events:none}
 #cvZ:empty{background:none}
-#cvMsg{color:var(--glass);font-weight:700;min-height:24px;margin-top:4px;text-align:center}
+#cvMsg{color:var(--glass);font-weight:700;min-height:24px;margin-top:4px;text-align:center;white-space:pre-line;line-height:1.45;min-height:46px}
 #cover .row{margin-top:8px;gap:8px;flex-wrap:wrap;justify-content:center}
 #cover .btn{padding:10px 14px}
 #off{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:rgba(8,28,41,.92);color:var(--glass);border:1px solid rgba(127,214,194,.4);padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;z-index:9}
@@ -157,8 +155,8 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     </div>
   </section>
   <section id="cover" hidden>
-    <p class="hint">把三個圓片拖到紅色大圓上，蓋住越多分數越高。<br>圓片放下就固定；兩指張開或按 ＋ 可以放大。</p>
-    <div id="ccWrap"><canvas id="cc"></canvas><div id="cvZoom"><span id="cvZ"></span><button id="cvIn" aria-label="放大">＋</button><button id="cvOut" aria-label="縮小">－</button></div></div>
+    <p class="hint">把三個圓片拖到紅色大圓上，蓋住越多分數越高。<br>圓片放下就固定；兩指張開可以放大畫面。</p>
+    <div id="ccWrap"><canvas id="cc"></canvas><span id="cvZ"></span></div>
     <div id="cvMsg"></div>
     <div class="row">
       <button class="btn ghost" id="cvRe">重來</button>
@@ -432,13 +430,11 @@ let cW=0,cH=0,cR=0,cT=[0,0],cr=0,discs=[],cLvI=0,cDrag=null,cWon=false,cShown=fa
 /* 視野：cz 放大倍率（1～4），cvx、cvy 是畫面左上角對應到的位置 */
 let cz=1,cvx=0,cvy=0;
 const cvClamp=()=>{cz=Math.max(1,Math.min(4,cz));cvx=Math.max(0,Math.min(cW-cW/cz,cvx));cvy=Math.max(0,Math.min(cH-cH/cz,cvy));};
-/* 按鈕放大：第一次以大圓為中心，之後以目前畫面中心為準 */
-function cvZoom(f){const wx=cz>1.01?cvx+cW/cz/2:cT[0],wy=cz>1.01?cvy+cH/cz/2:cT[1];cz*=f;cvClamp();cvx=wx-cW/cz/2;cvy=wy-cH/cz/2;cvClamp();cvDraw();}
-function cvFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(300,Math.min(m.clientHeight-192,w*1.32)));
+function cvFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(300,Math.min(m.clientHeight-216,w*1.32)));
   if(w===cW&&h===cH){cvDraw();return;}
   cW=w;cH=h;cc.style.width=w+'px';cc.style.height=h+'px';cc.width=w*d;cc.height=h*d;cg.setTransform(d,0,0,d,0,0);
   cR=Math.min(w*.3,h*.235);cT=[w/2,cR*1.5];cvReset();}
-function cvReset(){cr=CL[cLvI][1]*cR;discs=[0,1,2].map(i=>({si:i,x:cW*(.24+.26*i),y:cH-cr*.62,hx:cW*(.24+.26*i),hy:cH-cr*.62,lock:false}));cWon=false;cShown=false;cDrag=null;cz=1;cvx=cvy=0;cvState();cvDraw();}
+function cvReset(){cr=CL[cLvI][1]*cR;discs=[0,1,2].map(i=>({si:i,x:cW*(.24+.26*i),y:cH-cr*.62,hx:cW*(.24+.26*i),hy:cH-cr*.62,lock:false}));cWon=false;cShown=false;cDrag=null;cz=1;cvx=cvy=0;cvRe.classList.add('ghost');cvState();cvDraw();}
 const cvPlaced=d=>Math.hypot(d.x-cT[0],d.y-cT[1])<cR+cr*.6;
 function cvCover(){const st=cR/80,r2=cr*cr;let tot=0,hit=0;
   for(let y=-cR;y<=cR;y+=st)for(let x=-cR;x<=cR;x+=st){if(x*x+y*y>cR*cR)continue;tot++;const px=cT[0]+x,py=cT[1]+y;
@@ -447,7 +443,7 @@ function cvCover(){const st=cR/80,r2=cr*cr;let tot=0,hit=0;
     edge=discs.some(d=>(px-d.x)**2+(py-d.y)**2<=r2+.5);}
   return{pct:hit/tot*100,full:hit===tot&&edge};}
 /* 分數 = 蓋住的比例，滿分 100，顯示到小數兩位（內部用整數存，避免小數誤差）；擺放途中不顯示分數 */
-const cvF=v=>v>=10000?'100':(v/100).toFixed(2);
+const cvRe=document.getElementById('cvRe'),cvF=v=>v>=10000?'100':(v/100).toFixed(2);
 function cvState(){if(cShown)return;const k=discs.filter(d=>d.lock).length,best=cBest[cvKey()]||0;
   cWon=false;cvMsg.textContent=k||!best?`已放 ${k} 片，放下就不能再動`:`最高 ${cvF(best)} 分`;}
 function cvReveal(){const c=cvCover(),p=c.full?100:Math.min(99.99,Math.floor(c.pct*100)/100),sc=Math.round(p*100);
@@ -455,7 +451,11 @@ function cvReveal(){const c=cvCover(),p=c.full?100:Math.min(99.99,Math.floor(c.p
   if(cWon&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}
   let best=cBest[cvKey()]||0,nb=false;
   if(sc>best){best=cBest[cvKey()]=sc;nb=true;try{localStorage.setItem('cvBest',JSON.stringify(cBest));}catch(_){}}
-  cvMsg.textContent=(cWon?'完全蓋住了！':'')+`${cvF(sc)} 分`+(nb?'　刷新紀錄！':`　最高 ${cvF(best)} 分`);cvDraw();}
+  /* 滿分才恭喜；沒滿分就鼓勵，請對方再來一次 */
+  if(cWon)cvMsg.textContent='恭喜！完全蓋住了，100 分'+(nb?'\n刷新紀錄！':'');
+  else{const enc=sc>=9900?'只差一點點！':sc>=9500?'很接近了！':'再多蓋一些就更好了！';
+    cvMsg.textContent=`${cvF(sc)} 分　${enc}\n`+(nb?'刷新紀錄！':`最高 ${cvF(best)} 分，`)+'按「重來」再挑戰一次';}
+  cvRe.classList.toggle('ghost',cWon);cvDraw();}
 function cvDraw(){if(!cW)return;const dp=devicePixelRatio||1;cg.setTransform(dp,0,0,dp,0,0);cg.clearRect(0,0,cW,cH);cg.setTransform(dp*cz,0,0,dp*cz,-cvx*dp*cz,-cvy*dp*cz);
   cg.fillStyle='#ff6f61';cg.beginPath();cg.arc(cT[0],cT[1],cR,0,7);cg.fill();
   /* 圓片不畫外框；三片用深淺略有不同的顏色，疊在一起還分得出來；拖動中的那片加陰影 */
@@ -464,39 +464,52 @@ function cvDraw(){if(!cW)return;const dp=devicePixelRatio||1;cg.setTransform(dp,
     cg.fillStyle='rgba(6,48,58,.35)';cg.beginPath();cg.arc(d.x,d.y,3/cz,0,7);cg.fill();}
   if(cWon){cg.lineWidth=5/cz;cg.strokeStyle='rgba(255,210,77,.9)';cg.beginPath();cg.arc(cT[0],cT[1],cR+6/cz,0,7);cg.stroke();}
   cc.dataset.v=[cz,cvx,cvy].join();document.getElementById('cvZ').textContent=cz>1.01?cz.toFixed(1)+'×':'';}
-{const pts=new Map();let ox=0,oy=0,mode='',p0=null,v0=null,d0=1,z0=1,wm=null,dragId=null,bx=0,by=0;
-  const sp=e=>{const r=cc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
+/* 手勢：一指拖圓片（放大時拖空白處可移動畫面），兩指縮放。
+   每次都直接看「現在畫布上有幾根手指」，不自己記手指的進出，漏接放開的訊號也不會卡住 */
+{let mode='',ox=0,oy=0,bx=0,by=0,p0=null,v0=null,d0=1,z0=1,wm=null,md=false;
+  const at=(x,y)=>{const r=cc.getBoundingClientRect();return[x-r.left,y-r.top];};
   const wp=q=>[q[0]/cz+cvx,q[1]/cz+cvy];
-  const drop=()=>{if(!cDrag)return;const d=cDrag;cDrag=null;dragId=null;
-    if(cvPlaced(d))d.lock=true;else{d.x=d.hx;d.y=d.hy;}
+  const pan0=q=>{mode='pan';p0=q;v0=[cvx,cvy];};
+  const grab=q=>{pan0(q);if(cShown)return;const[x,y]=wp(q);
+    for(let i=discs.length-1;i>=0;i--){const d=discs[i];if(d.lock)continue;if(Math.hypot(x-d.x,y-d.y)<=cr){cDrag=d;mode='drag';ox=x-d.x;oy=y-d.y;bx=d.x;by=d.y;discs.splice(i,1);discs.push(d);cvDraw();break;}}};
+  const move=q=>{if(mode==='drag'&&cDrag){const[x,y]=wp(q);cDrag.x=Math.max(0,Math.min(cW,x-ox));cDrag.y=Math.max(0,Math.min(cH,y-oy));cvDraw();}
+    else if(mode==='pan'&&cz>1.01){cvx=v0[0]-(q[0]-p0[0])/cz;cvy=v0[1]-(q[1]-p0[1])/cz;cvClamp();cvDraw();}};
+  const drop=()=>{if(!cDrag)return;const d=cDrag;cDrag=null;if(cvPlaced(d))d.lock=true;else{d.x=d.hx;d.y=d.hy;}
     if(discs.every(q=>q.lock))cvReveal();else{cvState();cvDraw();}};
-  cc.addEventListener('pointerdown',e=>{const q=sp(e);pts.set(e.pointerId,q);try{cc.setPointerCapture(e.pointerId);}catch(_){}
-    if(pts.size===1){const[x,y]=wp(q);mode='pan';p0=q;v0=[cvx,cvy];
-      for(let i=discs.length-1;i>=0;i--){const d=discs[i];if(d.lock)continue;if(Math.hypot(x-d.x,y-d.y)<=cr){cDrag=d;dragId=e.pointerId;mode='drag';ox=x-d.x;oy=y-d.y;bx=d.x;by=d.y;discs.splice(i,1);discs.push(d);cvDraw();break;}}}
-    else if(pts.size===2){/* 第二指放下：如果第一指剛好按在圓片上，圓片放回原位，改成縮放 */
-      if(mode==='drag'&&cDrag){cDrag.x=bx;cDrag.y=by;cDrag=null;dragId=null;cvState();}
-      const[a,b]=[...pts.values()];mode='pinch';d0=Math.hypot(a[0]-b[0],a[1]-b[1])||1;z0=cz;wm=wp([(a[0]+b[0])/2,(a[1]+b[1])/2]);}});
-  cc.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const q=sp(e);pts.set(e.pointerId,q);
-    if(mode==='drag'){if(e.pointerId!==dragId||!cDrag)return;const[x,y]=wp(q);cDrag.x=Math.max(0,Math.min(cW,x-ox));cDrag.y=Math.max(0,Math.min(cH,y-oy));cvDraw();}
-    else if(mode==='pinch'&&pts.size>=2){const[a,b]=[...pts.values()],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;cz=z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0;cvClamp();cvx=wm[0]-mx/cz;cvy=wm[1]-my/cz;cvClamp();cvDraw();}
-    else if(mode==='pan'&&cz>1.01){cvx=v0[0]-(q[0]-p0[0])/cz;cvy=v0[1]-(q[1]-p0[1])/cz;cvClamp();cvDraw();}});
-  const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
-    if(mode==='drag'){if(e.pointerId===dragId){drop();mode='';}}
-    else if(pts.size===1){mode='pan';p0=[...pts.values()][0];v0=[cvx,cvy];}
-    else if(!pts.size)mode='';};
-  cc.addEventListener('pointerup',up);cc.addEventListener('pointercancel',up);}
-document.getElementById('cvIn').onclick=()=>cvZoom(1.5);
-document.getElementById('cvOut').onclick=()=>cvZoom(1/1.5);
-document.getElementById('cvRe').onclick=cvReset;
+  const undrag=()=>{if(cDrag){cDrag.x=bx;cDrag.y=by;cDrag=null;cvDraw();}};
+  const pinch0=(a,b)=>{undrag();mode='pinch';d0=Math.hypot(a[0]-b[0],a[1]-b[1])||1;z0=cz;wm=wp([(a[0]+b[0])/2,(a[1]+b[1])/2]);};
+  const pinch=(a,b)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;cz=z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0;cvClamp();cvx=wm[0]-mx/cz;cvy=wm[1]-my/cz;cvClamp();cvDraw();};
+  const T=e=>[...e.targetTouches].map(t=>at(t.clientX,t.clientY));
+  cc.addEventListener('touchstart',e=>{e.preventDefault();const t=T(e);if(t.length>=2)pinch0(t[0],t[1]);else if(t.length===1)grab(t[0]);},{passive:false});
+  cc.addEventListener('touchmove',e=>{e.preventDefault();const t=T(e);
+    if(t.length>=2){if(mode!=='pinch')pinch0(t[0],t[1]);pinch(t[0],t[1]);}
+    else if(t.length===1){if(mode!=='drag'&&mode!=='pan')pan0(t[0]);move(t[0]);}},{passive:false});
+  const end=cancel=>e=>{e.preventDefault();const t=T(e);
+    if(t.length>=2)pinch0(t[0],t[1]);
+    else if(t.length===1){if(mode!=='drag')pan0(t[0]);}
+    else{if(mode==='drag'){if(cancel)undrag();else drop();}mode='';}};
+  cc.addEventListener('touchend',end(false),{passive:false});cc.addEventListener('touchcancel',end(true),{passive:false});
+  /* 電腦上用滑鼠：拖曳，滾輪縮放 */
+  cc.addEventListener('mousedown',e=>{md=true;grab(at(e.clientX,e.clientY));});
+  addEventListener('mousemove',e=>{if(md)move(at(e.clientX,e.clientY));});
+  addEventListener('mouseup',()=>{if(!md)return;md=false;if(mode==='drag')drop();mode='';});
+  cc.addEventListener('wheel',e=>{e.preventDefault();const q=at(e.clientX,e.clientY),w=wp(q);cz*=e.deltaY<0?1.15:1/1.15;cvClamp();cvx=w[0]-q[0]/cz;cvy=w[1]-q[1]/cz;cvClamp();cvDraw();},{passive:false});}
+cvRe.onclick=cvReset;
 cvLv.onclick=()=>{cLvI=(cLvI+1)%CL.length;cvLv.textContent='難度：'+CL[cLvI][0];cvReset();};
 addEventListener('resize',()=>{if(cur==='cover')cvFit();});
+}
+
+/* ---------- 鎖住整頁，不讓它被放大或拖動 ---------- */
+{
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
 }
 
 /* ---------- 離線存檔 ---------- */
 {
 const off=document.getElementById('off');
 function tip(s){off.textContent=s;off.classList.add('show');setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 8 版';
+const VER='第 9 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

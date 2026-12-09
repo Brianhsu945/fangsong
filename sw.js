@@ -1,6 +1,6 @@
 // 離線存檔：第一次連網打開時把整個遊戲存在手機，之後不連網也能開。
 // 改了遊戲內容就把版本號加一，手機下次連網時會自動換新。
-const VERSION = 'fangsong-v4';
+const VERSION = 'fangsong-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {

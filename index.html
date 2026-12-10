@@ -24,6 +24,17 @@ h1{margin:0;font-size:24px;letter-spacing:-.01em;font-weight:700}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(255,255,255,.07);padding:4px;border-radius:24px;width:100%}
 nav button{border:0;background:none;color:var(--soft);font:inherit;font-size:15px;padding:9px 6px;border-radius:999px;cursor:pointer;min-height:40px;white-space:nowrap}
 nav button[aria-selected=true]{background:var(--ink);color:var(--deep);font-weight:700}
+/* 「全部遊戲」做成醒目的實心按鈕，跟旁邊的最愛分開，一看就知道可以按 */
+nav #mOpen{background:var(--coral);color:#2b0d07;font-weight:800;padding:9px 14px;box-shadow:0 3px 0 rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;gap:6px}
+nav #mOpen i{display:grid;grid-template-columns:repeat(2,6px);gap:2px}nav #mOpen i b{width:6px;height:6px;border-radius:1.5px;background:#2b0d07;display:block}
+#curN{width:100%;text-align:center;color:var(--ink);font-weight:800;font-size:17px;line-height:1.1;margin-top:5px}#curN:empty{display:none}
+/* 每一局結束跳出的大結果牌 */
+#res{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:25;pointer-events:none;background:rgba(8,28,41,.94);border:4px solid var(--glass);border-radius:30px;padding:14px 26px 18px;text-align:center;min-width:250px;max-width:92vw;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:resIn .28s cubic-bezier(.2,1.5,.4,1)}
+#res.l0{border-color:#ffb14a}#res.l3{border-color:#ffd24a}
+#res .ri{font-size:58px;line-height:1.15}#res .rt{font-size:36px;font-weight:900;color:var(--glass);margin-top:2px}#res.l0 .rt{color:#ffb14a}#res.l3 .rt{color:#ffd24a}
+#res .rs{font-size:44px;font-weight:900;color:#fff;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}#res .rr{font-size:42px;letter-spacing:6px;line-height:1.15}#res .rr b{color:#ffd24a}#res .rr s{color:rgba(255,255,255,.2);text-decoration:none}
+#res .rn{font-size:17px;color:var(--soft);margin-top:4px}#res .rk{font-size:13px;color:rgba(255,255,255,.45);margin-top:8px}
+@keyframes resIn{from{transform:translate(-50%,-50%) scale(.5);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 main{flex:1;position:relative;min-height:0}
 [hidden]{display:none!important}
 section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center}
@@ -139,6 +150,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 <header>
   <div class="hd"><h1>放鬆一下</h1><button id="upd">檢查更新</button></div>
   <nav role="tablist"></nav>
+  <div id="curN"></div>
 </header>
 <main>
   <section id="bubbles">
@@ -244,10 +256,20 @@ let cur='bubbles',favs=['bubbles','breath','cards'];
 try{const f=JSON.parse(localStorage.getItem('favs')||'null');if(Array.isArray(f))favs=f.filter((x,i)=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(GN,x)&&f.indexOf(x)===i).slice(0,3);}catch(_){}
 /* 現在玩的遊戲不在最愛裡時，選單鈕會顯示它的名字 */
 function navDraw(){const inF=favs.includes(cur);navEl.style.gridTemplateColumns=`repeat(${favs.length+1},1fr)`;
-  navEl.innerHTML=`<button id="mOpen" aria-selected="${!inF}">☰ ${inF?'選單':GN[cur]}</button>`+favs.map(t=>`<button data-t="${t}" aria-selected="${t===cur}">${GN[t]}</button>`).join('');}
+  navEl.style.gridTemplateColumns=`auto repeat(${favs.length},1fr)`;
+  navEl.innerHTML=`<button id="mOpen" aria-label="全部遊戲"><i><b></b><b></b><b></b><b></b></i>全部遊戲</button>`+favs.map(t=>`<button data-t="${t}" aria-selected="${t===cur}">${GN[t]}</button>`).join('');
+  /* 現在玩的遊戲不在最愛裡時，在下面寫出名稱 */
+  document.getElementById('curN').textContent=inF?'':GN[cur];}
 function menuDraw(){mGrid.innerHTML=GAMES.map(([t,n])=>{const f=favs.includes(t);return `<div class="mi${t===cur?' cur':''}"><button class="mg" data-t="${t}">${n}</button><button class="ms${f?' on':''}" data-f="${t}" aria-label="${f?'取消最愛':'加入最愛'}">${f?'★':'☆'}</button></div>`;}).join('');}
-function menuOpen(){snPause();setTimeout(()=>brSnd(0),0);if(rnBed)rnBed.gain.setTargetAtTime(0,rnAC.currentTime,.2);if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
+function menuOpen(){resHide();snPause();setTimeout(()=>brSnd(0),0);if(rnBed)rnBed.gain.setTargetAtTime(0,rnAC.currentTime,.2);if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
   mTip.textContent='點 ☆ 加入我的最愛，最多 3 個，會出現在上方';menuDraw();menu.hidden=false;}
+/* 每一局結束的大結果牌：大大的表情、過關或再試一次、分數、星星，小朋友一眼看得懂。點一下畫面就收起來。
+   lvl：0 再試一次、1 過關（一顆星）、2 很棒（兩顆星）、3 滿分（三顆星） */
+function resHide(){const r=document.getElementById('res');if(r)r.remove();}
+function result(o){resHide();const r=document.createElement('div'),l=o.lvl;r.id='res';r.className='l'+l;
+  const face=o.face||['💪','🙂','😄','🎉'][l],title=o.title||['再試一次','過關！','很棒！','滿分！'][l];
+  r.innerHTML=`<div class="ri">${face}</div><div class="rt">${title}</div>`+(o.score?`<div class="rs">${o.score}</div>`:'')+(o.stars===false?'':`<div class="rr"><b>${'★'.repeat(l)}</b><s>${'★'.repeat(3-l)}</s></div>`)+(o.note?`<div class="rn">${o.note}</div>`:'')+'<div class="rk">點一下繼續</div>';
+  document.body.appendChild(r);setTimeout(()=>{if(r.isConnected)document.addEventListener('pointerdown',()=>{if(r.isConnected)r.remove();},{capture:true,once:true});},450);}
 /* 滿分時的煙火：蓋在最上層、不擋手指，放完自己消失 */
 function fireworks(){let c=document.getElementById('fw');if(c)c.remove();c=document.createElement('canvas');c.id='fw';document.body.appendChild(c);
   const d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight,g=c.getContext('2d');c.width=W*d;c.height=H*d;g.scale(d,d);
@@ -268,7 +290,7 @@ function secOver(id){const mb=document.querySelector('main').getBoundingClientRe
 const SQ={cards:'grid',slide:'board',paint:'mand'};
 function squeeze(){const id=SQ[cur];if(!id)return;const el=document.getElementById(id);el.style.width='';const o=secOver(cur);if(o>0)el.style.width=Math.max(150,el.offsetWidth-o)+'px';}
 addEventListener('resize',squeeze);
-function show(t){cur=t;navDraw();
+function show(t){resHide();cur=t;navDraw();
   document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==t);
   if(t==='bubbles')fit(); if(t!=='breath')stopBreath(); squeeze();
   if(t==='sort')tDraw(); if(t==='snake')snFit();else snPause(); if(t==='cover')cvFit();
@@ -334,7 +356,7 @@ grid.onclick=e=>{const c=e.target.closest('.c');if(!c||lock||c.classList.contain
   if(open.length===2){moves++;mv.textContent=moves;const[a,b]=open,n=dealN;lock=true;
     /* 等動畫的這段時間先鎖住；中途重新洗牌的話，舊的這一手就作廢 */
     if(a.dataset.k===b.dataset.k){setTimeout(()=>{if(n!==dealN)return;a.className=b.className='c done';open=[];lock=false;done++;
-      if(done===shapes.length){win.textContent=`全部配對完成！共翻 ${moves} 次，做得很好`;fireworks();}},350);}
+      if(done===shapes.length){win.textContent=`全部配對完成！共翻 ${moves} 次，做得很好`;fireworks();result({lvl:3,title:'完成！',score:`翻 ${moves} 次`,stars:false});}},350);}
     else{setTimeout(()=>{if(n!==dealN)return;a.classList.remove('up');b.classList.remove('up');open=[];lock=false;},800);}}};
 document.getElementById('again').onclick=deal;deal();
 
@@ -361,7 +383,7 @@ function sNew(){tiles=[1,2,3,4,5,6,7,8,0];let e=8,prev=-1;
 function sDraw(){board.innerHTML=tiles.map((v,i)=>`<button class="t${v?'':' e'}" data-i="${i}" style="background:${v?tc[v-1]:'none'}">${v||''}</button>`).join('');}
 board.onclick=e=>{const b=e.target.closest('.t');if(!b||sWin.textContent)return;const i=+b.dataset.i,z=tiles.indexOf(0);
   if(!nb(z).includes(i))return;[tiles[i],tiles[z]]=[tiles[z],tiles[i]];sm++;sMv.textContent=sm;sDraw();
-  if(tiles.every((v,k)=>v===(k+1)%9)){sWin.textContent=`完成了！用了 ${sm} 步`;fireworks();}};
+  if(tiles.every((v,k)=>v===(k+1)%9)){sWin.textContent=`完成了！用了 ${sm} 步`;fireworks();result({lvl:3,title:'完成！',score:`${sm} 步`,stars:false});}};
 document.getElementById('sNew').onclick=sNew;sNew();
 
 /* ---------- 塗色 ---------- */
@@ -430,7 +452,7 @@ function tDraw(){const L=LV[lv],n=tubes.length-1,per=L.side;
   if(cur==='sort'&&tSq.k!==key&&tSel<0){const o=secOver('sort');tSq={k:key,h:o>0?Math.max(30,bh-o/L.rows-1):bh};if(o>0)rack.style.setProperty('--bh',tSq.h+'px');}}
 function pour(i,j){tHist.push(tCopy(tubes));const n=tubes.length-1,a=tubes[i],d=tubes[j],c=tTop(a),m=Math.min(tRun(a),capOf(tubes,j)-d.length);
   const fin=()=>{for(let q=0;q<m;q++)d.push(a.pop());tm++;tSel=-1;tBusy=false;
-    if(tDone(tubes)){tWon=true;fireworks();tWin.textContent=`全部分好了！共倒 ${tm} 次，做得很好`;}
+    if(tDone(tubes)){tWon=true;fireworks();result({lvl:3,title:'完成！',score:`倒 ${tm} 次`,stars:false});tWin.textContent=`全部分好了！共倒 ${tm} 次，做得很好`;}
     else tWin.textContent=tAny()?'':'沒有可以倒的了，可以按「回上一步」或「重來」';tDraw();};
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){fin();return;}
   tBusy=true;
@@ -481,7 +503,7 @@ function snSched(ms){clearTimeout(snTimer);snTimer=setTimeout(snTick,ms);}
 function snTick(){snLast=performance.now();snStep();if(snState==='run')snSched(SPD[spd][1]);}
 function snRun(fast){if(snState==='over')snInit();snState='run';snSched(fast?60:SPD[spd][1]);snUI();}
 function snPause(){if(snState==='run'){snState='pause';snStop();snUI();}}
-function snEnd(){snState='over';snStop();if(snScore>snBest){snBest=snScore;try{localStorage.setItem('snBest',snBest);}catch(_){}}snUI();snDraw();}
+function snEnd(){snState='over';snStop();result({lvl:1,face:snScore>snBest&&snScore>0?'🎉':'🐍',title:snScore>snBest&&snScore>0?'新紀錄！':'這局結束',score:`吃了 ${snScore} 顆`,stars:false,note:`最多 ${Math.max(snBest,snScore)} 顆`});if(snScore>snBest){snBest=snScore;try{localStorage.setItem('snBest',snBest);}catch(_){}}snUI();snDraw();}
 function snStep(){if(turns.length)sDir=turns.shift();
   const h=sn[0],nx=(h[0]+sDir[0]+SN)%SN,ny=(h[1]+sDir[1]+SN)%SN,eat=!!food&&nx===food[0]&&ny===food[1];
   if((eat?sn:sn.slice(0,-1)).some(p=>p[0]===nx&&p[1]===ny)){snEnd();return;}
@@ -557,6 +579,7 @@ function cvReveal(){const c=cvCover(),p=c.full?100:Math.min(99.99,Math.floor(c.p
   if(sc>best){best=cBest[cvKey()]=sc;nb=true;try{localStorage.setItem('cvBest',JSON.stringify(cBest));}catch(_){}}
   /* 滿分才恭喜；沒滿分就鼓勵，請對方再來一次 */
   if(cWon)fireworks();
+  result({lvl:cWon?3:sc>=9700?2:sc>=9000?1:0,score:cvF(sc)+' 分',note:cWon?'完全蓋住了':sc>=9000?'再蓋滿一點就是滿分':'90 分以上過關'});
   if(cWon)cvMsg.textContent='恭喜！完全蓋住了，100 分'+(nb?'\n刷新紀錄！':'');
   else{const enc=sc>=9900?'只差一點點！':sc>=9500?'很接近了！':'再多蓋一些就更好了！';
     cvMsg.textContent=`${cvF(sc)} 分　${enc}\n`+(nb?'刷新紀錄！':`最高 ${cvF(best)} 分，`)+'按「重來」再挑戰一次';}
@@ -620,6 +643,7 @@ function tkPress(e){const now=e&&e.timeStamp>0?e.timeStamp:performance.now();
   tkDisp.textContent=t.toFixed(2);tkBtn.textContent='再一次';tkBtn.classList.remove('run');
   let best=tkBest[tkKey()],nb=false;if(best==null||d<best){best=tkBest[tkKey()]=d;nb=true;try{localStorage.setItem('tkBest',JSON.stringify(tkBest));}catch(_){}}
   if(d===0)fireworks();
+  result({lvl:d===0?3:d<=.05?2:d<=.3?1:0,score:t.toFixed(2)+' 秒',note:d===0?`剛好 ${tg} 秒`:`目標 ${tg} 秒，${t<tg?'早了':'晚了'} ${d.toFixed(2)} 秒`+(d>.3?'（差 0.3 秒內過關）':'')});
   if(d===0&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}
   tkMsg.textContent=(d===0?`恭喜！剛好 ${tg.toFixed(2)} 秒`:`${t<tg?'早了':'晚了'} ${d.toFixed(2)} 秒　`+(d<=.05?'超準！':d<=.3?'很接近了！':'再試一次會更準！'))+'\n'+(nb?'刷新最準紀錄！':`最準紀錄：差 ${best.toFixed(2)} 秒`);}
 tkBtn.addEventListener('pointerdown',e=>{e.preventDefault();tkPress(e);});
@@ -679,6 +703,7 @@ function brJudge(){brState='done';brFizz=4.5;const lv=brLv,over=lv>100.5,sc=Math
   let best=brBest[brI]||0,nb=false;if(sc>best){best=brBest[brI]=sc;nb=true;try{localStorage.setItem('brBest',JSON.stringify(brBest));}catch(_){}}
   if(sc>=10000&&navigator.vibrate)try{navigator.vibrate(18);}catch(_){}
   if(sc>=10000){brDing();fireworks();}
+  result({lvl:sc>=10000?3:sc>=9700?2:sc>=9000?1:0,score:brF(sc)+' 分',note:sc>=10000?'剛好切齊杯口':over?'倒太多，滿出來了':sc>=9000?'再靠近杯口一點':'90 分以上過關'});
   brBtn.textContent='再倒一杯';
   brMsg.textContent=(sc>=10000?'恭喜！液面剛好切齊杯口，100 分':`${brF(sc)} 分　`+(over?'倒太多，滿出來了！':sc>=9500?'液面只差一點點！':sc>=8000?'再多倒一些！':'太早放開了，再試一次！'))+'\n'+(sc>=10000?(nb?'刷新紀錄！':`最高 ${brF(best)} 分`):(nb?'刷新紀錄！':`最高 ${brF(best)} 分，`)+'再倒一杯試試');}
 function brTick(t){const dt=Math.min(50,t-brT)/1000;brT=t;
@@ -934,7 +959,7 @@ function kSound(amt){if(!kOut||!kOn||!kBuf||rnAC.state!=='running')return;const 
   kGrain(t,k==='kraft'?'bandpass':'highpass',k==='kraft'?1500:k==='foil'?3200:5200,.6,(k==='kraft'?.13:.05)*amt,.13+amt*.1);}
 function kPt(e){const r=kc.getBoundingClientRect();return[(e.clientX-r.left)*kW/r.width,(e.clientY-r.top)*kH/r.height];}
 function kTouch(x,y,mode){if(KM[kI][0]==='bub'){if(mode==='hold')return;const b=kBub.find(b=>!b.p&&Math.hypot(b.x-x,b.y-y)<kCell*.46);if(!b)return;b.p=true;kBubDraw(b);kBlit();kSound(1);
-    if(kBub.every(b=>b.p)){kMsg.textContent='整張都捏完了！按「換一張」再來';fireworks();}return;}
+    if(kBub.every(b=>b.p)){kMsg.textContent='整張都捏完了！按「換一張」再來';fireworks();result({lvl:3,title:'捏完了！',stars:false});}return;}
   if(mode==='move'&&kLast&&Math.hypot(x-kLast[0],y-kLast[1])<20)return;kLast=[x,y];const made=kCrumple(x,y,mode==='down');
   /* 已經很皺的地方再捏，新折痕少，聲音也跟著變小、變碎 */
   const now=performance.now();if(mode==='down'||now-kLastS>(kReal?120:60)){kLastS=now;kSound(Math.min(1,(mode==='down'?.4:.2)+made*.07));}}
@@ -963,7 +988,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 18 版';
+const VER='第 19 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

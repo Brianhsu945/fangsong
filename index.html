@@ -193,7 +193,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     <div class="row"><button class="btn ghost" id="brSp">速度：慢</button><button class="btn ghost" id="brSd">聲音：開</button></div>
   </section>
   <section id="crk" hidden>
-    <p class="hint">用手指點或滑過去，表面會變皺、發出聲音。<br>聽不到聲音請關掉手機靜音。</p>
+    <p class="hint">用手指點、滑，或按住不放，把紙捏皺。<br>聽不到聲音請關掉手機靜音。</p>
     <canvas id="ck"></canvas>
     <div id="kMsg"></div>
     <div id="kTools"></div>
@@ -276,7 +276,7 @@ function show(t){cur=t;navDraw();
   if(t==='beer')brFit();else if(brState==='pour'||brState==='settle')brNew();
   if(t==='rain')rnStart();else rnStop();
   if(t!=='beer')brSnd(0);
-  if(t==='crk')kFit();}
+  if(t==='crk')kFit();else kEnd();}
 navEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mOpen')menuOpen();else show(b.dataset.t);};
 mGrid.onclick=e=>{const f=e.target.closest('.ms');
   if(f){const t=f.dataset.f,i=favs.indexOf(t);
@@ -825,60 +825,111 @@ rnAmt.onclick=()=>{rnAudio();rnA=(rnA+1)%RA.length;rnAmt.textContent='雨勢：'
 rnSnd.onclick=()=>{rnOn=!rnOn;rnSnd.textContent='聲音：'+(rnOn?'開':'關');rnAudio();if(rnMaster)rnMaster.gain.setTargetAtTime(rnOn?.9:0,rnAC.currentTime,.05);};
 document.addEventListener('visibilitychange',()=>{if(rnAC){if(document.hidden)rnAC.suspend().catch(()=>{});else if(cur==='rain'||cur==='beer'||cur==='crk')rnAC.resume().catch(()=>{});}});
 addEventListener('resize',()=>{if(cur==='rain')rnFit();});
-/* ---------- 揉紙：點或滑過不同材質，表面會變皺並發出聲音 ---------- */
+/* ---------- 揉紙：點、滑或按住不同材質，紙面會被捏皺並發出聲音 ----------
+   做法參考皺紙的研究：紙被捏時會裂成一塊塊平的小面，小面之間是折痕（山線、谷線）連成的網；
+   聲音則是一個個小面突然翻折的「喀」聲，大多很小聲、偶爾一聲大的，而且會一陣一陣地連著出現。 */
 const kc=document.getElementById('ck'),kg=kc.getContext('2d'),kTools=document.getElementById('kTools'),kRe=document.getElementById('kRe'),kSd=document.getElementById('kSd'),kMsg=document.getElementById('kMsg');
 const KM=[['cel','玻璃紙'],['foil','鋁箔紙'],['kraft','牛皮紙'],['bub','氣泡紙']];
-let kW=0,kH=0,kI=0,kOn=true,kOut=null,kLast=null,kDown=false,kBub=[],kCell=0,kOff=document.createElement('canvas'),ko=kOff.getContext('2d'),kLastS=0;
+/* 各材質：小面最小面積、明暗強度、折痕亮線與暗線、每次的喀聲數量與音量 */
+const KP={cel:{seed:800,minA:70,sh:.36,rl:.8,rd:.3,n:17,vol:.5},foil:{seed:1000,minA:100,sh:.55,rl:.85,rd:.5,n:13,vol:.55},kraft:{seed:1500,minA:170,sh:.3,rl:.28,rd:.42,n:9,vol:.65}};
+let kW=0,kH=0,kI=0,kOn=true,kOut=null,kLast=null,kDown=false,kHold=0,kBub=[],kCell=0,kF=[],kR=[],kBuf=null,kLastS=0;
+const kOff=document.createElement('canvas'),ko=kOff.getContext('2d'),kBase=document.createElement('canvas'),kb=kBase.getContext('2d');
 kTools.innerHTML=KM.map((m,i)=>`<button class="tool${i?'':' on'}" data-i="${i}">${m[1]}</button>`).join('');
 function kFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(200,m.clientHeight-196));
-  if(w===kW&&h===kH)return;kW=w;kH=h;for(const c of[kc,kOff]){c.width=w*d;c.height=h*d;}kc.style.width=w+'px';kc.style.height=h+'px';ko.setTransform(d,0,0,d,0,0);kNew();}
+  if(w===kW&&h===kH)return;kW=w;kH=h;for(const c of[kc,kOff,kBase]){c.width=w*d;c.height=h*d;}kc.style.width=w+'px';kc.style.height=h+'px';ko.setTransform(d,0,0,d,0,0);kb.setTransform(d,0,0,d,0,0);kNew();}
 function kBlit(){kg.setTransform(1,0,0,1,0,0);kg.clearRect(0,0,kc.width,kc.height);kg.drawImage(kOff,0,0);}
-/* 畫出一張全新、平整的材質 */
-function kNew(){const g=ko,k=KM[kI][0],W=kW,H=kH;g.clearRect(0,0,W,H);g.save();g.beginPath();g.roundRect(0,0,W,H,18);g.clip();let gr;
+const kArea=p=>{let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return Math.abs(a)/2;};
+const kCen=p=>{let x=0,y=0;for(const v of p){x+=v[0];y+=v[1];}return[x/p.length,y/p.length];};
+function kIn(p,x,y){let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],c=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);if(c){if(s&&Math.sign(c)!==s)return false;s=Math.sign(c);}}return true;}
+/* 切的方向：大致垂直於小面最長的方向，才不會切出又細又長的碎片 */
+function kAng(p){let bd=0,ba=0;for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){const dx=p[j][0]-p[i][0],dy=p[j][1]-p[i][1],d=dx*dx+dy*dy;if(d>bd){bd=d;ba=Math.atan2(dy,dx);}}return ba+1.5708+(Math.random()-.5)*1.1;}
+/* 用一條通過 pt、角度 ang 的直線把小面切成兩塊，回傳兩塊與切線的兩個端點 */
+function kSplit(f,pt,ang){const nx=-Math.sin(ang),ny=Math.cos(ang),d=p=>(p[0]-pt[0])*nx+(p[1]-pt[1])*ny,A=[],B=[],cut=[];
+  for(let i=0;i<f.p.length;i++){const a=f.p[i],b=f.p[(i+1)%f.p.length],da=d(a),db=d(b);(da>=0?A:B).push(a);
+    if((da>=0)!==(db>=0)){const t=da/(da-db),c=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];A.push(c);B.push(c);cut.push(c);}}
+  if(cut.length!==2||A.length<3||B.length<3)return null;const aa=kArea(A),ab=kArea(B);if(aa<12||ab<12)return null;
+  return[{p:A,area:aa,sh:f.sh,ga:Math.random()*6.28},{p:B,area:ab,sh:f.sh,ga:Math.random()*6.28},cut];}
+/* 新的一張：先暗中把整張紙分成很多小區塊（看不出來），當作紙本來的纖維紋理。
+   之後手指捏到哪裡，那附近區塊的邊線才會浮現成折痕，所以折痕會自然地連成一張網，而不是一刀橫過整張 */
+function kSeed(){const S=Math.min(kW,kH)/330,lim=KP[KM[kI][0]].seed*S*S;kF=[{p:[[0,0],[kW,0],[kW,kH],[0,kH]],area:kW*kH,sh:0,ga:0}];kR=[];
+  for(let n=0;n<900;n++){let bi=0;for(let i=1;i<kF.length;i++)if(kF[i].area>kF[bi].area)bi=i;const f=kF[bi];if(f.area<lim)break;const c=kCen(f.p),j=Math.sqrt(f.area)*.3,r=kSplit(f,[c[0]+(Math.random()-.5)*j,c[1]+(Math.random()-.5)*j],kAng(f.p));if(!r)break;kF.splice(bi,1,r[0],r[1]);}
+  const seen=new Set();for(const f of kF)for(let i=0;i<f.p.length;i++){const a=f.p[i],b=f.p[(i+1)%f.p.length],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+    if(mx<1||my<1||mx>kW-1||my>kH-1)continue;const key=Math.round(mx/2)+','+Math.round(my/2);if(seen.has(key))continue;seen.add(key);kR.push({a,b,m:Math.random()<.5?1:-1,s:0,mx,my});}}
+function kNew(){const g=kb,k=KM[kI][0],W=kW,H=kH;g.clearRect(0,0,W,H);g.save();g.beginPath();g.roundRect(0,0,W,H,18);g.clip();let gr;
   if(k==='cel'){g.fillStyle='#12303f';g.fillRect(0,0,W,H);gr=g.createLinearGradient(0,0,W,H);for(const[p,c]of[[0,'rgba(255,158,207,.55)'],[.3,'rgba(159,211,255,.5)'],[.58,'rgba(190,240,170,.45)'],[.8,'rgba(255,224,138,.5)'],[1,'rgba(200,170,255,.55)']])gr.addColorStop(p,c);g.fillStyle=gr;g.fillRect(0,0,W,H);
     g.fillStyle='rgba(255,255,255,.13)';for(let i=0;i<4;i++){const x=W*(-.2+i*.36);g.beginPath();g.moveTo(x,0);g.lineTo(x+W*.1,0);g.lineTo(x-W*.3,H);g.lineTo(x-W*.4,H);g.fill();}}
   else if(k==='foil'){gr=g.createLinearGradient(0,0,W,H);for(const[p,c]of[[0,'#e9eef2'],[.25,'#aab4bd'],[.5,'#f4f7f9'],[.75,'#98a3ad'],[1,'#dde3e8']])gr.addColorStop(p,c);g.fillStyle=gr;g.fillRect(0,0,W,H);
     g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;for(let y=3;y<H;y+=5){g.beginPath();g.moveTo(0,y);g.lineTo(W,y+((y*7)%5)-2);g.stroke();}}
   else if(k==='kraft'){g.fillStyle='#b98a56';g.fillRect(0,0,W,H);for(let i=0;i<W*H/55;i++){g.fillStyle=Math.random()<.5?'rgba(90,60,30,.13)':'rgba(255,235,200,.12)';g.fillRect(Math.random()*W,Math.random()*H,1+Math.random()*5,1);}}
-  else{g.fillStyle='#254a5e';g.fillRect(0,0,W,H);kCell=W/Math.max(5,Math.round(W/58));const cols=Math.round(W/kCell),rows=Math.floor(H/kCell);kBub=[];
-    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)kBub.push({x:(c+.5)*kCell,y:(H-rows*kCell)/2+(r+.5)*kCell,p:false});g.restore();for(const b of kBub)kBubDraw(b);kMsg.textContent='';kBlit();return;}
-  g.restore();kMsg.textContent='';kBlit();}
+  else{g.fillStyle='#254a5e';g.fillRect(0,0,W,H);}
+  g.restore();kMsg.textContent='';
+  if(k==='bub'){ko.clearRect(0,0,W,H);ko.drawImage(kBase,0,0,W,H);kCell=W/Math.max(5,Math.round(W/58));const cols=Math.round(W/kCell),rows=Math.floor(H/kCell);kBub=[];
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)kBub.push({x:(c+.5)*kCell,y:(H-rows*kCell)/2+(r+.5)*kCell,p:false});for(const b of kBub)kBubDraw(b);kBlit();return;}
+  kSeed();kRender();}
 function kBubDraw(b){const g=ko,r=kCell*.42;g.save();g.beginPath();g.arc(b.x,b.y,r+1.5,0,7);g.clip();g.fillStyle='#254a5e';g.fillRect(b.x-r-2,b.y-r-2,r*2+4,r*2+4);
   if(!b.p){const gr=g.createRadialGradient(b.x-r*.35,b.y-r*.4,r*.08,b.x,b.y,r);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.25,'rgba(190,228,242,.75)');gr.addColorStop(1,'rgba(110,170,195,.55)');g.fillStyle=gr;g.beginPath();g.arc(b.x,b.y,r,0,7);g.fill();
     g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.2;g.beginPath();g.arc(b.x,b.y,r-.6,0,7);g.stroke();}
   else{g.fillStyle='rgba(120,165,185,.28)';g.beginPath();g.arc(b.x,b.y,r,0,7);g.fill();g.strokeStyle='rgba(215,240,250,.5)';g.lineWidth=1;g.beginPath();g.arc(b.x,b.y,r-.6,0,7);g.stroke();
     g.beginPath();for(let i=0;i<5;i++){const a=Math.random()*6.28,l=r*(.3+Math.random()*.55);g.moveTo(b.x+Math.cos(a)*r*.15,b.y+Math.sin(a)*r*.15);g.lineTo(b.x+Math.cos(a)*l,b.y+Math.sin(a)*l);}g.stroke();}
   g.restore();}
-/* 在 (x,y) 壓出一個皺摺：幾條折痕從中心放射出去，折痕之間的小面一亮一暗，看起來像被捏皺 */
-function kCrease(x,y,big){const g=ko,k=KM[kI][0],S=Math.min(kW,kH)/330,P={cel:[.75,.3,.3],foil:[.8,.5,.42],kraft:[.3,.42,.24]}[k];g.save();g.beginPath();g.roundRect(0,0,kW,kH,18);g.clip();g.lineCap='round';
-  x+=(Math.random()-.5)*8*S;y+=(Math.random()-.5)*8*S;const n=big?6+(Math.random()*3|0):4+(Math.random()*2|0),base=Math.random()*6.28,pts=[];
-  for(let i=0;i<n;i++){const a=base+6.2832*(i+(Math.random()-.5)*.7)/n,r=(big?26+Math.random()*52:16+Math.random()*30)*S;pts.push([x+Math.cos(a)*r,y+Math.sin(a)*r]);}
-  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,gr=g.createLinearGradient(x,y,mx,my),c=(i%2?'255,255,255,':'0,0,0,'),a=P[2]*(.55+Math.random()*.6)*(i%2?1:.8);
-    gr.addColorStop(0,'rgba('+c+a+')');gr.addColorStop(.75,'rgba('+c+a*.35+')');gr.addColorStop(1,'rgba('+c+'0)');g.fillStyle=gr;g.beginPath();g.moveTo(x,y);g.lineTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.fill();}
-  for(const p of pts){const ln=(dx,dy,c,a,w)=>{const gr=g.createLinearGradient(x,y,p[0],p[1]);gr.addColorStop(0,'rgba('+c+a+')');gr.addColorStop(1,'rgba('+c+'0)');g.strokeStyle=gr;g.lineWidth=w;g.beginPath();g.moveTo(x+dx,y+dy);g.lineTo(p[0]+dx,p[1]+dy);g.stroke();};
-    ln(.9,1.1,'0,0,0,',P[1],1.3);ln(0,0,'255,255,255,',P[0],1);}
-  g.restore();}
-/* 聲音：一撮很短的「顆粒」聲，材質不同、顆粒的音色、長短、多寡也不同 */
-function kAudio(){rnAudio();if(kOut||!rnAC)return;try{kOut=rnAC.createGain();kOut.gain.value=kOn?1:0;kOut.connect(rnAC.destination);}catch(_){kOut=null;}}
+/* 把整張紙重畫：底色 → 每個小面依傾斜方向打亮或壓暗 → 折痕 */
+function kRender(box){const g=ko,P=KP[KM[kI][0]];g.save();
+  /* 只重畫手指附近那一塊，整張很皺時才不會卡 */
+  if(box){g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip();}
+  const out=pts=>box&&(pts.every(v=>v[0]<box[0])||pts.every(v=>v[0]>box[2])||pts.every(v=>v[1]<box[1])||pts.every(v=>v[1]>box[3]));
+  g.clearRect(0,0,kW,kH);g.drawImage(kBase,0,0,kW,kH);g.beginPath();g.roundRect(0,0,kW,kH,18);g.clip();
+  for(const f of kF){if(!f.sh||out(f.p))continue;const c=kCen(f.p),L=Math.sqrt(f.area)*.75,dx=Math.cos(f.ga)*L,dy=Math.sin(f.ga)*L,col=f.sh>0?'255,255,255,':'0,0,0,',a=Math.abs(f.sh)*P.sh*(f.sh>0?1:.85),gr=g.createLinearGradient(c[0]-dx,c[1]-dy,c[0]+dx,c[1]+dy);
+    gr.addColorStop(0,'rgba('+col+a+')');gr.addColorStop(1,'rgba('+col+a*.15+')');g.fillStyle=gr;g.beginPath();f.p.forEach((v,i)=>i?g.lineTo(v[0],v[1]):g.moveTo(v[0],v[1]));g.closePath();g.fill();}
+  g.lineCap='round';
+  for(const r of kR){if(!r.s||out([r.a,r.b]))continue;const ln=(dx,dy,c,a,w)=>{g.strokeStyle='rgba('+c+a+')';g.lineWidth=w;g.beginPath();g.moveTo(r.a[0]+dx,r.a[1]+dy);g.lineTo(r.b[0]+dx,r.b[1]+dy);g.stroke();};
+    if(r.m>0){ln(.8,1,'0,0,0,',P.rd*r.s*.8,1.1);ln(0,0,'255,255,255,',P.rl*r.s*.8,.6+r.s*.4);}else{ln(-.7,-.8,'255,255,255,',P.rl*r.s*.4,.8);ln(0,0,'0,0,0,',P.rd*r.s,.6+r.s*.5);}}
+  g.restore();kBlit();}
+/* 在 (x,y) 捏一下：手指下的小面一定會裂開（兩條折痕交在手指處），周圍的小面被拉扯，有機率跟著裂、明暗也會變；
+   小面越小越不容易再裂，所以越揉新增的折痕越少（真的紙也是這樣） */
+function kCrumple(x,y,big){const P=KP[KM[kI][0]],S=Math.min(kW,kH)/330,R=(big?62:40)*S,minA=P.minA*S*S,cl=v=>Math.max(-1,Math.min(1,v));let made=0;
+  const cut=(f,pt,ang)=>{const i=kF.indexOf(f);if(i<0||f.area<minA*2||kF.length>1500)return null;const r=kSplit(f,pt,ang);if(!r)return null;
+    r[0].sh=cl(f.sh+(Math.random()-.5)*.9);r[1].sh=cl(f.sh+(Math.random()-.5)*.9);kF.splice(i,1,r[0],r[1]);kR.push({a:r[2][0],b:r[2][1],m:Math.random()<.5?1:-1,s:.5+Math.random()*.5});made++;return r;};
+  /* 手指附近原本藏著的邊線浮現成折痕，離手指越近越明顯 */
+  for(const r of kR){if(r.mx===undefined||r.s>=1)continue;const d=Math.hypot(r.mx-x,r.my-y);if(d>R)continue;const v=(1-d/R)*(.45+Math.random()*.75);if(v>r.s+.08){if(!r.s)made+=.35;r.s=Math.min(1,v);}}
+  for(const f of kF.slice()){const inside=kIn(f.p,x,y),c=kCen(f.p),d=Math.hypot(c[0]-x,c[1]-y);if(!inside&&d>R)continue;const w=inside?1:1-d/R;
+    f.sh=cl(f.sh+(Math.random()-.5)*1.5*w);
+    if(inside){const pt=[x+(Math.random()-.5)*5*S,y+(Math.random()-.5)*5*S],a=Math.random()*3.14,r=cut(f,pt,a);if(r&&big){const a2=a+1+Math.random()*1.1;cut(r[0],pt,a2);cut(r[1],pt,a2);}}
+    else if(Math.random()<.5*w*Math.min(1,f.area/(minA*5))){const t=.2+Math.random()*.5;cut(f,[c[0]+(x-c[0])*t,c[1]+(y-c[1])*t],kAng(f.p));}}
+  const m=R+70*S;kRender([Math.floor(x-m),Math.floor(y-m),Math.ceil(x+m),Math.ceil(y+m)]);return made;}
+/* 聲音 */
+function kAudio(){rnAudio();if(kOut||!rnAC)return;try{const A=rnAC,sr=A.sampleRate;kOut=A.createGain();kOut.gain.value=kOn?1:0;kOut.connect(A.destination);
+  /* 先算好每種材質十幾個「喀」：小面翻折時像一片小薄板被彈了一下，是很短、會衰減的幾個音疊在一起，再加一點雜音 */
+  const spec={cel:[3200,9500,.0007,.0028,.5,.0006],foil:[2400,8000,.003,.009,.22,.001],kraft:[700,3200,.0014,.0048,.9,.003]};kBuf={};
+  for(const k in spec){const[f0,f1,t0,t1,nz,tn]=spec[k];kBuf[k]=[];for(let v=0;v<12;v++){const n=Math.floor(sr*.035),b=A.createBuffer(1,n,sr),d=b.getChannelData(0),M=2+(Math.random()*3|0);
+      for(let m=0;m<M;m++){const f=f0*Math.pow(f1/f0,Math.random()),tau=t0+Math.random()*(t1-t0),ph=Math.random()*6.28,am=.4+Math.random()*.6;for(let j=0;j<n;j++){const t=j/sr;d[j]+=am*Math.sin(6.2832*f*t+ph)*Math.exp(-t/tau);}}
+      let pk=0;for(let j=0;j<n;j++){const t=j/sr;d[j]+=(Math.random()*2-1)*nz*Math.exp(-t/tn);d[j]*=Math.min(1,j/8);pk=Math.max(pk,Math.abs(d[j]));}for(let j=0;j<n;j++)d[j]/=pk||1;kBuf[k].push(b);}}}catch(_){kOut=null;}}
+function kClick(t,k,vol){const A=rnAC,s=A.createBufferSource(),g=A.createGain();s.buffer=kBuf[k][Math.random()*12|0];s.playbackRate.value=.75+Math.random()*.6;g.gain.value=vol;s.connect(g);g.connect(kOut);s.start(t);}
 function kGrain(t,type,f,q,vol,dur){const A=rnAC,s=A.createBufferSource(),fl=A.createBiquadFilter(),g=A.createGain();s.buffer=rnNoise;fl.type=type;fl.frequency.value=f;fl.Q.value=q;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(fl);fl.connect(g);g.connect(kOut);s.start(t,Math.random()*1.8,dur+.02);}
 function kTone(t,f0,f1,vol,dur){const A=rnAC,o=A.createOscillator(),g=A.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.003);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(kOut);o.start(t);o.stop(t+dur+.02);}
-function kSound(amt){if(!kOut||!kOn||!rnNoise||rnAC.state!=='running')return;const t=rnAC.currentTime+.005,k=KM[kI][0],R=Math.random;
-  if(k==='cel'){const n=Math.round((5+R()*8)*amt);for(let i=0;i<n;i++)kGrain(t+R()*R()*.2*amt,'highpass',4200+R()*4500,.8,.1+Math.pow(R(),2)*.5,.002+R()*.006);kGrain(t,'bandpass',6500,.7,.05*amt,.16);}
-  else if(k==='foil'){const n=Math.round((4+R()*7)*amt);for(let i=0;i<n;i++){const tt=t+R()*R()*.22*amt;kGrain(tt,'bandpass',3000+R()*4200,5,.25+Math.pow(R(),2)*.7,.004+R()*.012);if(R()<.4)kTone(tt,3800+R()*3800,3600+R()*3000,.02+R()*.03,.03);}kGrain(t,'highpass',2500,.7,.05*amt,.14);}
-  else if(k==='kraft'){const n=Math.round((3+R()*4)*amt);for(let i=0;i<n;i++)kGrain(t+R()*.2*amt,'bandpass',900+R()*1700,.9,.22+R()*.35,.015+R()*.04);kGrain(t,'lowpass',1400,.6,.16*amt,.2);}
-  else{kTone(t,520+R()*240,130,.4,.07);kGrain(t,'bandpass',1800+R()*900,1,.5,.018);kGrain(t+.01,'highpass',5000,.7,.12,.03);}}
+/* amt：這一下捏得多用力（0～1）。喀聲的大小照研究量到的分布來抽：絕大多數很小聲，偶爾一聲特別響；
+   時間上先一聲主要的，後面跟著越來越稀的餘響 */
+function kSound(amt){if(!kOut||!kOn||!kBuf||rnAC.state!=='running')return;const t=rnAC.currentTime+.005,k=KM[kI][0],R=Math.random;
+  if(k==='bub'){kTone(t,520+R()*240,130,.4,.07);kGrain(t,'bandpass',1800+R()*900,1,.5,.018);kGrain(t+.01,'highpass',5000,.7,.12,.03);return;}
+  const P=KP[k],n=Math.max(2,Math.round(P.n*amt*(.6+R()*.8)));
+  for(let i=0;i<n;i++){const dt=i?Math.min(.42,.005*(1/(R()+.012)-1)*(.5+amt)):0,e=.0016*Math.pow(1-R(),-2.2),a=i?Math.min(1,Math.sqrt(e)):.45+R()*.5*amt;kClick(t+dt,k,a*P.vol);}
+  /* 紙面互相摩擦的沙沙聲，牛皮紙最明顯 */
+  kGrain(t,k==='kraft'?'bandpass':'highpass',k==='kraft'?1500:k==='foil'?3200:5200,.6,(k==='kraft'?.13:.05)*amt,.13+amt*.1);}
 function kPt(e){const r=kc.getBoundingClientRect();return[(e.clientX-r.left)*kW/r.width,(e.clientY-r.top)*kH/r.height];}
-function kTouch(x,y,first){if(KM[kI][0]==='bub'){const b=kBub.find(b=>!b.p&&Math.hypot(b.x-x,b.y-y)<kCell*.46);if(!b)return;b.p=true;kBubDraw(b);kBlit();kSound(1);
+function kTouch(x,y,mode){if(KM[kI][0]==='bub'){if(mode==='hold')return;const b=kBub.find(b=>!b.p&&Math.hypot(b.x-x,b.y-y)<kCell*.46);if(!b)return;b.p=true;kBubDraw(b);kBlit();kSound(1);
     if(kBub.every(b=>b.p)){kMsg.textContent='整張都捏完了！按「換一張」再來';fireworks();}return;}
-  if(!first&&kLast&&Math.hypot(x-kLast[0],y-kLast[1])<20)return;kLast=[x,y];kCrease(x,y,first);kBlit();
-  const now=performance.now();if(first||now-kLastS>55){kLastS=now;kSound(first?1:.6);}}
-kc.addEventListener('pointerdown',e=>{kAudio();kDown=true;try{kc.setPointerCapture(e.pointerId);}catch(_){}const p=kPt(e);kTouch(p[0],p[1],true);});
-kc.addEventListener('pointermove',e=>{if(!kDown)return;const p=kPt(e);kTouch(p[0],p[1],false);});
-for(const n of['pointerup','pointercancel'])kc.addEventListener(n,()=>{kDown=false;kLast=null;});
-kTools.onclick=e=>{const b=e.target.closest('.tool');if(!b)return;kAudio();kI=+b.dataset.i;kTools.querySelectorAll('.tool').forEach((x,i)=>x.classList.toggle('on',i===kI));kRe.textContent=KM[kI][0]==='bub'?'換一張':'攤平';kNew();};
-kRe.onclick=()=>kNew();
+  if(mode==='move'&&kLast&&Math.hypot(x-kLast[0],y-kLast[1])<20)return;kLast=[x,y];const made=kCrumple(x,y,mode==='down');
+  /* 已經很皺的地方再捏，新折痕少，聲音也跟著變小、變碎 */
+  const now=performance.now();if(mode==='down'||now-kLastS>60){kLastS=now;kSound(Math.min(1,(mode==='down'?.4:.2)+made*.07));}}
+function kEnd(){kDown=false;kLast=null;clearInterval(kHold);kHold=0;}
+kc.addEventListener('pointerdown',e=>{kAudio();kEnd();kDown=true;try{kc.setPointerCapture(e.pointerId);}catch(_){}const p=kPt(e);kTouch(p[0],p[1],'down');
+  /* 按住不放：越捏越皺 */
+  kHold=setInterval(()=>{if(kDown&&kLast&&cur==='crk'&&menu.hidden)kTouch(kLast[0]+(Math.random()-.5)*26,kLast[1]+(Math.random()-.5)*26,'hold');else if(!kDown)kEnd();},190);});
+kc.addEventListener('pointermove',e=>{if(!kDown)return;const p=kPt(e);kTouch(p[0],p[1],'move');});
+for(const n of['pointerup','pointercancel'])kc.addEventListener(n,kEnd);
+kTools.onclick=e=>{const b=e.target.closest('.tool');if(!b)return;kAudio();kEnd();kI=+b.dataset.i;kTools.querySelectorAll('.tool').forEach((x,i)=>x.classList.toggle('on',i===kI));kRe.textContent=KM[kI][0]==='bub'?'換一張':'攤平';kNew();};
+kRe.onclick=()=>{kEnd();kNew();};
 kSd.onclick=()=>{kOn=!kOn;kSd.textContent='聲音：'+(kOn?'開':'關');kAudio();if(kOut)kOut.gain.setTargetAtTime(kOn?1:0,rnAC.currentTime,.05);};
 addEventListener('resize',()=>{if(cur==='crk')kFit();});
 
@@ -896,7 +947,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 16 版';
+const VER='第 17 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

@@ -1,0 +1,8 @@
+這個資料夾的聲音都是真實錄音，原作者以 CC0（公眾領域）釋出，取自 Freesound：
+
+paper.mp3  揉紙聲。原檔「PaperCrumpling 2」，作者 lematt，https://freesound.org/people/lematt/sounds/725251/
+           （經 GitHub Abhijeet-Ravan/sfx-audio-library 取得；已剪輯成多個短片段）
+pour.mp3   倒進玻璃杯的水聲。原檔「water pour into glass_near_nm」，作者 theneedle.tv，https://freesound.org/s/316686/
+           （經 GitHub moyuwanq-ai/moyutv-sound-library 取得，該庫取自 FSD50K 資料集；已剪輯）
+
+授權：https://creativecommons.org/publicdomain/zero/1.0/

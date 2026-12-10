@@ -6,3 +6,10 @@ pour.mp3   倒進玻璃杯的水聲。原檔「water pour into glass_near_nm」�
            （經 GitHub moyuwanq-ai/moyutv-sound-library 取得，該庫取自 FSD50K 資料集；已剪輯）
 
 授權：https://creativecommons.org/publicdomain/zero/1.0/
+
+laugh.mp3  五段人的笑聲接在一起（已剪掉空白），都取自 FSD50K 資料集中的 CC0 錄音（經 GitHub moyuwanq-ai/moyutv-sound-library 取得）：
+           肚子：「dorklaugh」，作者 Who8Mytofu，https://freesound.org/s/28209/
+           胸口：「Laughter_man_sqeeek」，作者 sqeeeek，https://freesound.org/s/380100/；「short - female - laugh - chuckle - giggle」，作者 amoyssiadis，https://freesound.org/s/397673/
+           後腳：「Cackling Laugh」，作者 fattirewhitey，https://freesound.org/s/259514/
+           前腳：「Laugh1」，作者 leszekstan，https://freesound.org/s/345023/
+           臉頰：「Baby Giggles」，作者 amccoy711，https://freesound.org/s/388407/

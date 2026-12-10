@@ -1088,7 +1088,7 @@ addEventListener('resize',()=>{if(cur==='ring')qFit();});
 /* ---------- 搔癢柴犬：柴犬肚子朝上躺著，搔不同地方會有不同的笑聲，搔得越勤笑得越急 ---------- */
 const dc=document.getElementById('cd'),dg=dc.getContext('2d'),dMsg=document.getElementById('dgMsg'),dSd=document.getElementById('dgSd');
 /* 每個部位在錄音檔裡的位置：[開始秒數, 長度] */
-const DZ={belly:{n:'肚子',a:[.1,2.8]},chest:{n:'胸口',a:[3.15,3.18]},feet:{n:'後腳',a:[6.58,4.9]},paws:{n:'前腳',a:[11.73,4.36]},face:{n:'臉頰',a:[16.34,7.88]}};
+const DZ={belly:{n:'肚子',a:[.1,2.78]},chest:{n:'胸口',a:[3.133,3.15]},feet:{n:'後腳',a:[6.541,4.86]},paws:{n:'前腳',a:[11.656,4.34]},face:{n:'臉頰',a:[16.248,7.86]}},D_BOING=[24.362,.62];
 /* 造型：毛色、頭身比例、眼睛樣式、配件 */
 const DS=[{n:'赤柴',or:'#e9a24b',od:'#d48a35',cr:'#fff3dc',ln:'#2a2320',hs:1,bs:1,eye:0},
   {n:'圓滾滾',or:'#f0ac55',od:'#dc9340',cr:'#fff6e6',ln:'#2a2320',hs:1.24,bs:.9,eye:1},
@@ -1102,17 +1102,20 @@ function dFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=M
   if(w!==dW||h!==dH){dW=w;dH=h;dc.style.width=w+'px';dc.style.height=h+'px';dc.width=w*d;dc.height=h*d;dg.setTransform(d,0,0,d,0,0);}dRun();}
 function dAudio(){rnAudio();if(dOut||!rnAC)return;try{dOut=rnAC.createGain();dOut.gain.value=dOn?1:0;dOut.connect(rnAC.destination);sndLoad('./snd/laugh.mp3',b=>{dBuf=b;});}catch(_){dOut=null;}}
 /* 笑聲：把錄音切成一小段一小段接著播。越癢每段越短、播得越快，聽起來就越笑越急 */
-function dLaugh(){if(!dOut||!dBuf||!dOn||rnAC.state!=='running')return;const t=rnAC.currentTime;if(t<dNext-.05)return;const z=DZ[dZone].a,e=Math.min(1,dE),rate=1+.5*e,len=Math.min(z[1],.75-.38*e);
+function dLaugh(){if(!dOut||!dBuf||!dOn||rnAC.state!=='running')return;const t=rnAC.currentTime;if(t<dNext-.05)return;const z=DZ[dZone].a,e=Math.min(1,dE),rate=(1+.5*e)*(.9+Math.random()*.26+(Math.random()<.18?.3:0)),len=Math.min(z[1],.75-.38*e);
   let p=dPos[dZone]||0;if(p+len>z[1])p=0;dPos[dZone]=p+len;const s=rnAC.createBufferSource(),g=rnAC.createGain(),T=len/rate,v=.55+.45*e,st=Math.max(t,dNext-.04);s.buffer=dBuf;s.playbackRate.value=rate;
   g.gain.setValueAtTime(.0001,st);g.gain.linearRampToValueAtTime(v,st+.03);g.gain.setValueAtTime(v,st+T-.05);g.gain.linearRampToValueAtTime(.0001,st+T);s.connect(g);g.connect(dOut);s.start(st,z[0]+p,len);dNext=st+T;}
 /* 手指的位置換算成柴犬身上的部位 */
 function dGeo(){const u=Math.min(dW/7.2,dH/10.6);return{u,cx:dW/2,cy:dH*.53};}
 function dHit(x,y){const G=dGeo(),X=(x-G.cx)/G.u,Y=(y-G.cy)/G.u;if(Math.abs(X)>3.4||Y<-5||Y>4.8)return null;
   if(Y<-2.1)return'face';if(Y>2.3&&Math.abs(X)>.7)return'feet';if(Y<-.2&&Math.abs(X)>1.25)return'paws';if(Y<-.5)return'chest';if(Math.abs(X)<2.5&&Y<3.2)return'belly';return Y>2?'feet':null;}
-function dTickle(x,y,amt){const z=dHit(x,y);if(!z||dWin>0)return;dZone=z;dLastT=dTime;dCount++;dE=Math.min(1.02,dE+amt*(z==='belly'?1.25:1));dPts.push({x,y,t:0});
+function dSqueak(){if(!dOut||!dOn||rnAC.state!=='running')return;const A=rnAC,t=A.currentTime,o=A.createOscillator(),g=A.createGain(),f=700+Math.random()*500+dE*500;o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.9,t+.05);o.frequency.exponentialRampToValueAtTime(f*1.3,t+.11);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.012);g.gain.exponentialRampToValueAtTime(.0006,t+.13);o.connect(g);g.connect(dOut);o.start(t);o.stop(t+.15);}
+function dBoing(){if(!dOut||!dBuf||!dOn||rnAC.state!=='running')return;for(let i=0;i<3;i++){const s=rnAC.createBufferSource(),g=rnAC.createGain();s.buffer=dBuf;s.playbackRate.value=.8+i*.25;g.gain.value=.7;s.connect(g);g.connect(dOut);s.start(rnAC.currentTime+i*.22,D_BOING[0],D_BOING[1]);}}
+function dTickle(x,y,amt){const z=dHit(x,y);if(!z||dWin>0)return;dSqueak();dZone=z;dLastT=dTime;dCount++;dE=Math.min(1.02,dE+amt*(z==='belly'?1.25:1));dPts.push({x,y,t:0});
   if(Math.random()<.5+dE*.5)dHa.push({x:dGeo().cx+(Math.random()-.5)*dW*.7,y:dH*.2+Math.random()*dH*.12,t:0,s:14+dE*18+Math.random()*8,r:(Math.random()-.5)*.6});
   if(navigator.vibrate&&dE>.5)try{navigator.vibrate(8);}catch(_){}
-  if(dE>=1){dWin=2.6;fireworks();result({lvl:3,face:'🤣',title:'笑翻了！',score:`搔了 ${dCount} 下`,stars:false});}dRun();}
+  if(dE>=1){dWin=2.6;dBoing();fireworks();result({lvl:3,face:'🤣',title:'笑翻了！',score:`搔了 ${dCount} 下`,stars:false});}dRun();}
 function dStep(dt){dTime+=dt;if(dWin>0){dWin-=dt;dLastT=dTime;if(dWin<=0){dE=.25;dCount=0;}}else dE=Math.max(0,dE-dt*(dTime-dLastT>.5?.4:.1));
   if(dTime-dLastT<.45&&dE>.03)dLaugh();
   for(const p of dPts)p.t+=dt;dPts=dPts.filter(p=>p.t<.35);for(const h of dHa){h.t+=dt;h.y-=dt*34;}dHa=dHa.filter(h=>h.t<1);
@@ -1177,33 +1180,49 @@ for(const n of['pointerup','pointercancel'])dc.addEventListener(n,()=>{dDown=fal
 dSd.onclick=()=>{dOn=!dOn;dSd.textContent='聲音：'+(dOn?'開':'關');dAudio();if(dOut)dOut.gain.setTargetAtTime(dOn?1:0,rnAC.currentTime,.05);};
 const dStB=document.getElementById('dgSt');dStB.textContent='造型：'+DS[dSt].n;dStB.onclick=()=>{dSt=(dSt+1)%DS.length;dStB.textContent='造型：'+DS[dSt].n;try{localStorage.setItem('dgStyle',dSt);}catch(_){}dRun();};
 addEventListener('resize',()=>{if(cur==='dog')dFit();});
-/* ---------- 丟水瓶：按住時力道條上下跑，在最佳力道放開，水瓶翻一圈後會剛好站住 ---------- */
+/* ---------- 丟水瓶：按住時力道條上下跑，在最佳力道放開，水瓶往前翻一圈後會剛好站住 ----------
+   畫面是從後上方斜斜往前看的立體視角：桌子往遠處延伸，水瓶丟出去會越來越小，翻滾時看得到瓶身 */
 const fc=document.getElementById('cf'),fg=fc.getContext('2d'),fBtn=document.getElementById('flBtn'),fMsg=document.getElementById('flMsg'),fSp=document.getElementById('flSp');
-const FS=[['慢',1.7],['中',1.15],['快',.8]],F_NEED=.68,F_TOL=.065;
-let fW=0,fH=0,fSt='aim',fP=0,fDir=1,fSI=0,fRaf=0,fLast=0,fFly=null,fRun=0,fBest=0,fFlash=null;
+const FS=[['慢',1.7],['中',1.15],['快',.8]],F_NEED=.68,F_TOL=.065,F_H=2.5,F_R=.62,F_ZT=10,F_YAW=.42;
+let fW=0,fH=0,fSt='aim',fP=0,fDir=1,fSI=0,fRaf=0,fLast=0,fFly=null,fRun=0,fBest=0;
 try{fBest=Math.max(0,Math.floor(+localStorage.getItem('flBest'))||0);}catch(_){}
 function fFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(200,Math.min(m.clientHeight-250,w*1.12)));
   if(w!==fW||h!==fH){fW=w;fH=h;fc.style.width=w+'px';fc.style.height=h+'px';fc.width=w*d;fc.height=h*d;fg.setTransform(d,0,0,d,0,0);}fDraw();}
 function fUI(){fMsg.textContent=`連續站住 ${fRun} 次　最多 ${fBest} 次\n指針跑到綠色範圍就放開`;}
-/* 畫一支水瓶：(x,y) 是瓶底中心，a 是傾斜角度（0 是站直） */
-function fBottle(g,x,y,a,u,wob){g.save();g.translate(x,y);g.rotate(a);const w=u*.62,h=u*2.5;
-  g.fillStyle='rgba(215,240,250,.38)';g.strokeStyle='rgba(235,250,255,.95)';g.lineWidth=u*.07;g.beginPath();g.moveTo(-w,0);g.lineTo(-w,-h*.68);g.quadraticCurveTo(-w,-h*.86,-w*.42,-h*.9);g.lineTo(-w*.42,-h);g.lineTo(w*.42,-h);g.lineTo(w*.42,-h*.9);g.quadraticCurveTo(w,-h*.86,w,-h*.68);g.lineTo(w,0);g.closePath();g.fill();
-  /* 水：三分之一滿，水面會跟著晃 */
-  g.save();g.clip();g.fillStyle='rgba(80,180,240,.85)';g.beginPath();g.moveTo(-w*1.2,0);g.lineTo(-w*1.2,-h*.36-wob*u*.5);g.lineTo(w*1.2,-h*.36+wob*u*.5);g.lineTo(w*1.2,0);g.fill();g.restore();g.stroke();
-  g.fillStyle='#fff';g.fillRect(-w,-h*.6,w*2,h*.16);g.fillStyle='#3fb6e8';g.fillRect(-w,-h*.56,w*2,h*.04);
-  g.fillStyle='#ff6f61';g.beginPath();g.roundRect(-w*.5,-h*1.07,w,h*.09,u*.05);g.fill();g.restore();}
-function fDraw(){const g=fg,W=fW,H=fH,TW=W-46,u=Math.min(TW/9,H/9.5),ty=H*.74;if(!W)return;g.clearRect(0,0,W,H);g.save();g.beginPath();g.roundRect(0,0,W,H,18);g.clip();
-  /* 房間：牆、窗戶、桌子 */
-  let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#f7e3c4');gr.addColorStop(1,'#f0d2a8');g.fillStyle=gr;g.fillRect(0,0,W,H);
-  g.fillStyle='#bfe6f5';g.beginPath();g.roundRect(TW*.1,H*.09,TW*.34,H*.26,8);g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.stroke();g.beginPath();g.moveTo(TW*.27,H*.09);g.lineTo(TW*.27,H*.35);g.moveTo(TW*.1,H*.22);g.lineTo(TW*.44,H*.22);g.stroke();
-  g.fillStyle='#fff';g.beginPath();g.ellipse(TW*.2,H*.16,u*.6,u*.22,0,0,7);g.ellipse(TW*.36,H*.29,u*.5,u*.18,0,0,7);g.fill();
-  g.fillStyle='#b9814c';g.fillRect(0,ty,TW,H-ty);g.fillStyle='#d09a5f';g.fillRect(0,ty,TW,u*.55);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,ty+u*.55,TW,u*.18);
-  /* 目標位置：桌上的杯墊 */
-  const x0=TW*.2,x1=TW*.66;g.fillStyle='rgba(255,255,255,.55)';g.beginPath();g.ellipse(x1,ty+u*.16,u*1.15,u*.2,0,0,7);g.fill();g.strokeStyle='#ff6f61';g.lineWidth=2.5;g.setLineDash([6,5]);g.beginPath();g.ellipse(x1,ty+u*.16,u*1.15,u*.2,0,0,7);g.stroke();g.setLineDash([]);
+/* 立體 → 畫面：鏡頭在後上方 (0, 6.2, -7.5)，看向桌面前方；回傳 [畫面 x, 畫面 y, 縮放比例] */
+const F_C=[0,6.2,-7.5],F_L=[0,.6,6];
+function fPr(x,y,z){const TW=fW-46,dy=F_L[1]-F_C[1],dz=F_L[2]-F_C[2],n=Math.hypot(dy,dz),fy=dy/n,fz=dz/n,vy=y-F_C[1],vz=z-F_C[2],zc=vy*fy+vz*fz,yc=vy*fz-vz*fy,F=Math.min(TW*1.5,fH*1.25),s=F/Math.max(.5,zc);return[TW/2+x*s,fH*.47-yc*s,s];}
+/* 水瓶的方向：a 是往前翻了多少（0 是站直）；稍微帶一點側向，翻滾時才看得到瓶身 */
+const fDirv=a=>[Math.sin(a)*Math.sin(F_YAW),Math.cos(a),Math.sin(a)*Math.cos(F_YAW)];
+/* 畫水瓶：b 是瓶底中心的立體位置，d 是瓶身方向。把瓶子切成幾段，各段投影到畫面上再接起來 */
+function fBottle(g,b,d){const P=t=>fPr(b[0]+d[0]*F_H*t,b[1]+d[1]*F_H*t,b[2]+d[2]*F_H*t),p0=P(0),p36=P(.36),p44=P(.44),p52=P(.5),p60=P(.6),p68=P(.68),p90=P(.9),p100=P(1),p107=P(1.07);
+  const ax=p100[0]-p0[0],ay=p100[1]-p0[1],L=Math.hypot(ax,ay)||1e-6,ux=ax/L,uy=ay/L,nx=-uy,ny=ux,sm=(p0[2]+p100[2])/2,fs=Math.min(1,L/(F_H*sm)),er=Math.sqrt(Math.max(0,1-fs*fs)),ang=Math.atan2(uy,ux);
+  /* 一段：從 A 到 B，兩端半徑 ra、rb */
+  const seg=(A,B,ra,rb,fill,stroke)=>{g.beginPath();g.moveTo(A[0]+nx*ra*A[2],A[1]+ny*ra*A[2]);g.lineTo(B[0]+nx*rb*B[2],B[1]+ny*rb*B[2]);g.lineTo(B[0]-nx*rb*B[2],B[1]-ny*rb*B[2]);g.lineTo(A[0]-nx*ra*A[2],A[1]-ny*ra*A[2]);g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.stroke();}};
+  const disc=(A,r,fill,stroke)=>{g.beginPath();g.ellipse(A[0],A[1],Math.max(.6,r*A[2]*er),r*A[2],ang,0,7);if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.stroke();}};
+  /* 鏡頭看到的是瓶底那一端還是瓶蓋那一端 */
+  const vx=b[0]-F_C[0],vy=b[1]-F_C[1],vz=b[2]-F_C[2],away=d[0]*vx+d[1]*vy+d[2]*vz>0;g.lineWidth=Math.max(1,.07*sm);g.lineJoin='round';
+  const WALL='rgba(225,244,252,.55)',EDGE='rgba(240,251,255,.95)',WATER='rgba(70,170,238,.9)';
+  if(away)disc(p100,.42,'rgba(225,244,252,.5)',null);else disc(p0,1*F_R,WATER,null);
+  seg(p0,p68,F_R,F_R,WALL,EDGE);seg(p0,p36,F_R,F_R,WATER,null);disc(p36,F_R,'rgba(120,200,245,.9)',null);
+  seg(p44,p60,F_R,F_R,'#ffffff',null);seg(p52,[p52[0]+ux*.1*F_H*sm,p52[1]+uy*.1*F_H*sm,p52[2]],F_R,F_R,'#3fb6e8',null);
+  seg(p68,p90,F_R,F_R*.42,WALL,EDGE);seg(p90,p100,F_R*.42,F_R*.42,WALL,EDGE);seg(p100,p107,F_R*.5,F_R*.5,'#ff6f61','#d94a3f');
+  if(away){disc(p0,F_R,'rgba(110,195,245,.96)',EDGE);g.lineWidth=Math.max(.8,.04*sm);disc(p0,F_R*.55,null,'rgba(255,255,255,.6)');}else disc(p107,F_R*.5,'#ff8375','#d94a3f');}
+function fDraw(){const g=fg,W=fW,H=fH,TW=W-46;if(!W)return;g.clearRect(0,0,W,H);g.save();g.beginPath();g.roundRect(0,0,W,H,18);g.clip();
+  /* 牆和窗戶 */
+  const far=fPr(0,0,17)[1];let gr=g.createLinearGradient(0,0,0,far);gr.addColorStop(0,'#f7e3c4');gr.addColorStop(1,'#eccf9f');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='#bfe6f5';g.beginPath();g.roundRect(TW*.32,far*.18,TW*.36,far*.6,6);g.fill();g.strokeStyle='#fff';g.lineWidth=4;g.stroke();g.beginPath();g.moveTo(TW*.5,far*.18);g.lineTo(TW*.5,far*.78);g.moveTo(TW*.32,far*.48);g.lineTo(TW*.68,far*.48);g.stroke();
+  /* 桌面：往遠處延伸，木紋也跟著收窄 */
+  const c=[[-5.2,0,-4],[5.2,0,-4],[5.2,0,17],[-5.2,0,17]].map(p=>fPr(...p));gr=g.createLinearGradient(0,c[2][1],0,H);gr.addColorStop(0,'#b88449');gr.addColorStop(1,'#e0aa6e');g.fillStyle=gr;g.beginPath();c.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.fill();
+  g.strokeStyle='rgba(110,70,30,.24)';g.lineWidth=1.3;for(let x=-3.9;x<4;x+=1.3){const a=fPr(x,0,-4),b=fPr(x,0,17);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
+  for(let z=0;z<17;z+=4){const a=fPr(-5.2,0,z),b=fPr(5.2,0,z);g.strokeStyle='rgba(110,70,30,.1)';g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
+  g.fillStyle='rgba(0,0,0,.16)';g.fillRect(c[3][0],c[3][1]-4,c[2][0]-c[3][0],4);
+  /* 地上的圓（影子、杯墊）：橫向半徑照距離縮放，直向再依視角壓扁 */
+  const ring=(x,z,r,fill,stroke)=>{const p=fPr(x,0,z),q=fPr(x,0,z+r),ry=Math.abs(p[1]-q[1]);g.beginPath();g.ellipse(p[0],p[1],r*p[2],Math.max(1,ry),0,0,7);if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.stroke();}};
+  ring(0,F_ZT,1.25,'rgba(255,255,255,.62)',null);g.lineWidth=2.5;g.setLineDash([6,5]);ring(0,F_ZT,1.25,null,'#ff6f61');g.setLineDash([]);
   const F=fFly;
-  if(!F){g.fillStyle='rgba(0,0,0,.15)';g.beginPath();g.ellipse(x0,ty+u*.08,u*.8,u*.14,0,0,7);g.fill();fBottle(g,x0,ty+u*.05,fSt==='hold'?-.12*fP:0,u,0);}
-  else{g.fillStyle='rgba(0,0,0,.15)';g.beginPath();g.ellipse(F.x,ty+u*.08,u*(.8+.5*Math.abs(Math.sin(F.a))),u*.14,0,0,7);g.fill();fBottle(g,F.x,F.y,F.a,u,F.wob);}
-  if(fFlash){g.globalAlpha=Math.min(1,fFlash.t*3);g.font='900 '+Math.round(W*.105)+'px system-ui,sans-serif';g.textAlign='center';g.lineWidth=7;g.strokeStyle='rgba(8,28,41,.85)';g.fillStyle=fFlash.c;g.strokeText(fFlash.s,TW/2,H*.5);g.fillText(fFlash.s,TW/2,H*.5);g.globalAlpha=1;}
+  if(!F){const a=fSt==='hold'?-.16*fP:0,d=fDirv(a);ring(0,0,.95,'rgba(0,0,0,.18)',null);fBottle(g,[0,0,0],d);}
+  else{ring(F.c[0],F.c[2],.95*(1-.35*Math.min(1,F.c[1]/5)),'rgba(0,0,0,.18)',null);const d=fDirv(F.a);fBottle(g,[F.c[0]-d[0]*F_H/2,F.c[1]-d[1]*F_H/2,F.c[2]-d[2]*F_H/2],d);}
   /* 力道條 */
   const bx=W-33,by0=H*.2,by1=H*.86,bh=by1-by0,py=v=>by1-bh*v;g.fillStyle='rgba(8,28,41,.82)';g.fillRect(W-46,0,46,H);
   gr=g.createLinearGradient(0,by1,0,by0);gr.addColorStop(0,'#3fb6e8');gr.addColorStop(.55,'#ffd24a');gr.addColorStop(1,'#ff5a4d');g.fillStyle=gr;g.beginPath();g.roundRect(bx,by0,20,bh,10);g.fill();
@@ -1211,25 +1230,27 @@ function fDraw(){const g=fg,W=fW,H=fH,TW=W-46,u=Math.min(TW/9,H/9.5),ty=H*.74;if
   if(fSt==='hold'||F){const v=F?F.p:fP;g.fillStyle='#fff';g.strokeStyle='#081c29';g.lineWidth=2;g.beginPath();g.moveTo(bx-4,py(v));g.lineTo(bx-17,py(v)-9);g.lineTo(bx-17,py(v)+9);g.closePath();g.fill();g.stroke();g.fillRect(bx-2,py(v)-1.5,24,3);}
   g.fillStyle='#eaf6f4';g.font='700 12px system-ui,sans-serif';g.textAlign='center';g.fillText('力道',bx+10,by0-9);g.fillText('大',bx+10,by0+16);g.fillText('小',bx+10,by1-7);
   g.restore();}
-function fThrow(){const df=fP-F_NEED,hit=Math.abs(df)<=F_TOL,near=!hit&&Math.abs(df)<=F_TOL*2.2,TW=fW-46,u=Math.min(TW/9,fH/9.5);
-  /* 力道決定翻多少：剛好就是整整一圈，太小翻不夠、太大翻過頭 */
+function fThrow(){const df=fP-F_NEED,hit=Math.abs(df)<=F_TOL,near=!hit&&Math.abs(df)<=F_TOL*2.2,k=hit?0:Math.max(-1,Math.min(1,df/.45));
+  /* 力道決定丟多遠、翻多少：剛好就是落在杯墊上、整整翻一圈；太小丟不到也翻不夠，太大丟過頭也翻過頭 */
   fSt='fly';fBtn.classList.remove('on');fBtn.textContent='…';
-  fFly={t:0,p:fP,hit,near,df,spin:6.2832*(hit?1:Math.max(.25,Math.min(1.75,1+df*1.9))),x:TW*.2,y:fH*.74,a:0,wob:0,x0:TW*.2,x1:TW*(.66+(hit?0:df*.5)),y0:fH*.74+u*.05,pk:fH*(.34+.12*Math.min(1,fP/F_NEED)),land:0,after:0,done:false};}
+  fFly={t:0,p:fP,hit,near,df,spin:6.2832*(hit?1:Math.max(.3,Math.min(1.7,1+df*1.9))),zL:F_ZT+k*4.2,xL:hit?0:(Math.random()-.5)*.8,pk:1.5+.9*Math.min(1.3,fP/F_NEED),c:[0,F_H/2,0],a:0,after:0,done:false};}
 function fThud(ok){try{if(!rnAC||rnAC.state!=='running')return;const t=rnAC.currentTime;rnTone(ok?150:110,.22,.12,t,'triangle');rnBurst('lowpass',900,.7,.18,.06,t);if(ok){rnTone(880,.13,.25,t+.35);rnTone(1318.5,.13,.5,t+.45);}}catch(_){}}
 function fStep(dt){if(fSt==='hold'){fP+=fDir*dt*2/FS[fSI][1];if(fP>=1){fP=1;fDir=-1;}if(fP<=0){fP=0;fDir=1;}}
-  if(fFlash){fFlash.t+=dt;if(fFlash.t>1.2)fFlash=null;}
   const F=fFly;if(!F)return;
-  if(F.t<1){F.t=Math.min(1,F.t+dt/.95);const e=F.t;F.x=F.x0+(F.x1-F.x0)*e;F.y=F.y0-Math.sin(Math.PI*e)*F.pk;F.a=F.spin*e;F.wob=Math.sin(e*14)*.6;
-    if(F.t>=1){F.y=F.y0;F.land=F.spin-6.2832;fThud(F.hit);if(navigator.vibrate)try{navigator.vibrate(F.hit?18:8);}catch(_){}}}
+  if(F.t<1){F.t=Math.min(1,F.t+dt/1.0);const e=F.t;F.a=F.spin*e;
+    /* 瓶子中心的高度：站直時是半個瓶身高，躺平時貼著桌面，中間加上拋物線 */
+    const rest=Math.max(F_R,F_H/2*Math.abs(Math.cos(F.a)));F.c=[F.xL*e,rest+Math.sin(Math.PI*e)*F.pk,F.zL*e];
+    if(F.t>=1){fThud(F.hit);if(navigator.vibrate)try{navigator.vibrate(F.hit?18:8);}catch(_){}}}
   else{F.after+=dt;const s=F.after;
-    if(F.hit){F.a=6.2832+F.land*0+Math.sin(s*16)*.16*Math.exp(-s*3.2);F.wob=Math.sin(s*13)*.5*Math.exp(-s*2.5);}
-    else if(F.near&&s<.55){F.a=F.spin+Math.sin(s*15)*.12+(F.df>0?1:-1)*s*.35;F.wob=Math.sin(s*13)*.6;}
-    else{/* 倒下：往翻過頭或翻不夠的那一邊躺平，彈一下 */const tgt=6.2832+(F.df>0?1:-1)*1.5708,s2=F.near?s-.55:s,k=Math.min(1,s2/.32);F.a+=(tgt-F.a)*Math.min(1,dt*14*k+.02);F.y=F.y0-Math.abs(Math.sin(Math.min(1,s2/.5)*Math.PI))*8*(1-k*.5)-Math.min(1,k)*Math.min(fW,fH)/9.5*.28;F.x+=(F.df>0?1:-1)*dt*30*Math.max(0,1-s2*2);F.wob=Math.sin(s*10)*.4*Math.exp(-s*2);}
-    if(!F.done&&s>(F.hit?.75:F.near?1.15:.7)){F.done=true;
+    if(F.hit){F.a=6.2832+Math.sin(s*15)*.3*Math.exp(-s*3);}
+    else if(F.near&&s<.6){F.a=F.spin+Math.sin(s*14)*.18+(F.df>0?1:-1)*s*.45;}
+    else{/* 倒下：翻過頭就往前倒，翻不夠就往後倒，最後躺平在桌上 */const tgt=6.2832+(F.df>0?1:-1)*1.5708;F.a+=(tgt-F.a)*Math.min(1,dt*10);F.c[2]+=(F.df>0?1:-1)*dt*1.6*Math.exp(-s*3);}
+    const s2=F.near?Math.max(0,s-.6):s;F.c[1]=Math.max(F_R,F_H/2*Math.abs(Math.cos(F.a)))+(F.hit?0:Math.abs(Math.sin(Math.min(1,s2/.4)*Math.PI))*.35);
+    if(!F.done&&s>(F.hit?1.25:F.near?1.5:1.0)){F.done=true;
       if(F.hit){fRun++;const nb=fRun>fBest;if(nb){fBest=fRun;try{localStorage.setItem('flBest',fBest);}catch(_){}}fireworks();result({lvl:3,title:'站住了！',score:`連續 ${fRun} 次`,note:nb?'刷新紀錄！':`最多 ${fBest} 次`});}
       else{const was=fRun;fRun=0;result({lvl:0,score:F.df<0?'翻不夠':'翻過頭了',stars:false,note:(F.near?'差一點點！':F.df<0?'力道再大一點':'力道小一點')+(was>1?`\n剛剛連續 ${was} 次`:'')});}
       fSt='next';fBtn.textContent='再丟一次';fUI();}}}
-function fLoop(ts){const dt=Math.min(.05,(ts-fLast)/1000||0);fLast=ts;fStep(dt);fDraw();if(cur==='flip'&&(fSt==='hold'||(fFly&&(!fFly.done||fFly.after<2.2))||fFlash))fRaf=requestAnimationFrame(fLoop);else fRaf=0;}
+function fLoop(ts){const dt=Math.min(.05,(ts-fLast)/1000||0);fLast=ts;fStep(dt);fDraw();if(cur==='flip'&&(fSt==='hold'||(fFly&&(!fFly.done||fFly.after<2.4))))fRaf=requestAnimationFrame(fLoop);else fRaf=0;}
 function fGo(){if(!fRaf){fLast=performance.now();fRaf=requestAnimationFrame(fLoop);}}
 function fCancel(){if(fSt==='hold'){fSt='aim';fBtn.classList.remove('on');fBtn.textContent='按住出力';fDraw();}}
 {const down=e=>{e.preventDefault();rnAudio();if(fSt==='next'){fFly=null;fSt='aim';}if(fSt!=='aim')return;fSt='hold';fP=0;fDir=1;fBtn.classList.add('on');fBtn.textContent='放開就丟';try{fBtn.setPointerCapture(e.pointerId);}catch(_){}fGo();},
@@ -1297,7 +1318,6 @@ function zpGo(){if(!zpRaf&&cur==='pizza'){zpLast=performance.now();zpRaf=request
 zpSp.onclick=()=>{zpSI=(zpSI+1)%zPS.length;zpSp.textContent='速度：'+zPS[zpSI][0];};
 addEventListener('resize',()=>{if(cur==='pizza')zpFit();});
 zpUI();
-
 fUI();
 
 
@@ -1318,7 +1338,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 21 版';
+const VER='第 22 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

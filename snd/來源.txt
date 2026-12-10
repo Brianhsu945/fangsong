@@ -13,3 +13,14 @@ laugh.mp3  五段人的笑聲接在一起（已剪掉空白），都取自 FSD50
            後腳：「Cackling Laugh」，作者 fattirewhitey，https://freesound.org/s/259514/
            前腳：「Laugh1」，作者 leszekstan，https://freesound.org/s/345023/
            臉頰：「Baby Giggles」，作者 amccoy711，https://freesound.org/s/388407/
+
+a_*.mp3    「聽聲音」的環境聲，都是 CC0 真實錄音（經 GitHub moyuwanq-ai/moyutv-sound-library 取得，該庫取自 FSD50K 資料集），已剪成可循環的片段：
+           a_rain      雨聲：「Rain in Discovery Park Seattle WA USA Nov 2015」，davenatale，https://freesound.org/s/328995/
+           a_window    窗邊的雨：「rain against window」，bastipictures，https://freesound.org/s/243774/
+           a_waves     海浪：「Waves」，amccoy711，https://freesound.org/s/388408/
+           a_river     小溪：「Mountain River」，DallasBass，https://freesound.org/s/258005/
+           a_fire      營火：「Fire Crackle and Flames 002」，FractalStudios，https://freesound.org/s/363092/
+           a_birds     鳥叫：「Spring Birds Forest 04 Amp」，ANARKYA，https://freesound.org/s/391277/
+           a_crickets  蟲鳴：「Crickets」，bruce965，https://freesound.org/s/403294/
+           a_leaves    風吹樹葉：「Wind blowing through leaves」，chrillz3r，https://freesound.org/s/336652/
+           a_chimes    風鈴：「wind_chimes」，minian89，https://freesound.org/s/217800/

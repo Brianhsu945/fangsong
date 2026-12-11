@@ -1485,31 +1485,48 @@ function aGo(){if(!aRaf&&cur==='amb')aRaf=requestAnimationFrame(aLoop);}
 document.getElementById('aSty').onclick=()=>{aSI=(aSI+1)%ASTY.length;try{localStorage.setItem('ambStyle2',aSI);}catch(_){}aStyle();aGo();};aStyle();
 /* ---------- 數數拍手：從 1 開始往上數。一般的數字按「+1」；遇到跟指定數字有關的（它的倍數，或數字裡有它）要改按「拍手」 ---------- */
 const nkNum=document.getElementById('nkNum'),nkSeq=document.getElementById('nkSeq'),nkBar=document.getElementById('nkBar'),nkInfo=document.getElementById('nkInfo'),nkAdd=document.getElementById('nkAdd'),nkClap=document.getElementById('nkClap'),nkRuleB=document.getElementById('nkRule'),nkModeB=document.getElementById('nkMode');
-const NK_R=[2,3],NK_M=[['數到 100','100'],['無限挑戰','inf']];
-let nkRI=1,nkMI=0,nkN=0,nkSt='ready',nkT0=0,nkStepT=0,nkRaf=0,nkHist=[],nkBest={};
-try{const v=JSON.parse(localStorage.getItem('nkBest')||'{}');if(v&&typeof v==='object')for(const k of['2_100','3_100','2_inf','3_inf'])if(typeof v[k]==='number'&&isFinite(v[k])&&v[k]>0)nkBest[k]=Math.min(v[k],99999);}catch(_){}
+const NK_R=[2,3],NK_M=[['數到 100','100'],['無限挑戰','inf'],['自動數數','auto']];
+let nkRI=1,nkMI=0,nkN=0,nkSt='ready',nkT0=0,nkStepT=0,nkRaf=0,nkHist=[],nkBest={},nkDone=false;
+try{const v=JSON.parse(localStorage.getItem('nkBest')||'{}');if(v&&typeof v==='object')for(const k of['2_100','3_100','2_inf','3_inf','2_auto','3_auto'])if(typeof v[k]==='number'&&isFinite(v[k])&&v[k]>0)nkBest[k]=Math.min(v[k],99999);}catch(_){}
 /* 這個數字跟規則有沒有關係：是它的倍數，或數字裡出現它 */
 const nkHit=(n,k)=>n%k===0||String(n).includes(String(k));
 /* 無限挑戰每一下的時限：一開始 3 秒，越數越短，最短 1 秒 */
 const nkLimit=n=>Math.max(1,3-n*.015);
+/* 自動數數每個數字停留多久：一開始 1.2 秒，越數越快，最快 0.5 秒 */
+const nkAuto=n=>Math.max(.5,1.2-n*.008);
 function nkKey(){return NK_R[nkRI]+'_'+NK_M[nkMI][1];}
-function nkUI(){const k=NK_R[nkRI],inf=NK_M[nkMI][1]==='inf',b=nkBest[nkKey()];nkRuleB.textContent='規則：'+k;nkModeB.textContent='玩法：'+NK_M[nkMI][0];
+function nkUI(){const k=NK_R[nkRI],md=NK_M[nkMI][1],inf=md==='inf',au=md==='auto',b=nkBest[nkKey()];nkAdd.style.display=au?'none':'';nkClap.firstChild.textContent=au&&nkSt!=='run'?'▶':'👏';nkClap.querySelector('small').textContent=au&&nkSt!=='run'?'開始':'拍手';nkRuleB.textContent='規則：'+k;nkModeB.textContent='玩法：'+NK_M[nkMI][0];
   nkNum.textContent=nkN||'開始';nkNum.classList.toggle('clap',nkN>0&&nkHit(nkN,k));
   nkSeq.innerHTML=nkHist.slice(-9).map(h=>`<span class="${h.c?'c':''}">${h.c?'👏':h.n}</span>`).join('')||'<span>&nbsp;</span>';
-  nkInfo.textContent=nkSt==='ready'?`${k} 的倍數、或數字裡有 ${k}，就按「拍手」；其他按「+1」\n`+(inf?`數越多越好，每一下有時間限制　最高 ${b||0}`:`看多快數到 100　最快 ${b?b.toFixed(1)+' 秒':'還沒有紀錄'}`):nkSt==='run'?(inf?`目前數到 ${nkN}　最高 ${b||0}`:`${((performance.now()-nkT0)/1000).toFixed(1)} 秒　最快 ${b?b.toFixed(1)+' 秒':'—'}`):'按「+1」或「拍手」重新開始';
-  nkBar.parentNode.style.visibility=inf?'visible':'hidden';}
+  nkInfo.textContent=au?(nkSt==='run'?`看到跟 ${k} 有關的數字就拍手　最高 ${b||0}`:`數字會自己往上跳，越跳越快\n出現 ${k} 的倍數、或數字裡有 ${k}，就趕快拍手　最高 ${b||0}`):nkSt==='ready'?`${k} 的倍數、或數字裡有 ${k}，就按「拍手」；其他按「+1」\n`+(inf?`數越多越好，每一下有時間限制　最高 ${b||0}`:`看多快數到 100　最快 ${b?b.toFixed(1)+' 秒':'還沒有紀錄'}`):nkSt==='run'?(inf?`目前數到 ${nkN}　最高 ${b||0}`:`${((performance.now()-nkT0)/1000).toFixed(1)} 秒　最快 ${b?b.toFixed(1)+' 秒':'—'}`):'按「+1」或「拍手」重新開始';
+  nkBar.parentNode.style.visibility=inf||au?'visible':'hidden';}
 function nkReset(){nkN=0;nkSt='ready';nkHist=[];cancelAnimationFrame(nkRaf);nkRaf=0;nkBar.style.width='100%';nkUI();}
-function nkEnd(ok,why){nkSt='over';cancelAnimationFrame(nkRaf);nkRaf=0;const key=nkKey(),inf=NK_M[nkMI][1]==='inf',k=NK_R[nkRI];
+function nkEnd(ok,why){nkSt='over';cancelAnimationFrame(nkRaf);nkRaf=0;const key=nkKey(),inf=NK_M[nkMI][1]!=='100',k=NK_R[nkRI];
   if(ok){const t=(performance.now()-nkT0)/1000,nb=!nkBest[key]||t<nkBest[key];if(nb)nkBest[key]=Math.round(t*10)/10;try{localStorage.setItem('nkBest',JSON.stringify(nkBest));}catch(_){}fireworks();result({lvl:3,title:'過關！',score:t.toFixed(1)+' 秒',note:nb?'刷新紀錄！':`最快 ${nkBest[key].toFixed(1)} 秒`});}
   else{let nb=false;if(inf&&nkN>(nkBest[key]||0)){nb=nkN>0;nkBest[key]=nkN;try{localStorage.setItem('nkBest',JSON.stringify(nkBest));}catch(_){}}if(nb)fireworks();
     result({lvl:0,face:nb?'🎉':'💪',title:nb?'新紀錄！':'',score:`數到 ${nkN}`,stars:false,note:why+(inf?`\n最高 ${nkBest[key]||0}`:'\n數到 100 才過關')});}
   nkUI();}
-function nkTick(){if(nkSt!=='run')return;const inf=NK_M[nkMI][1]==='inf',now=performance.now();
+function nkTick(){if(nkSt!=='run')return;const md=NK_M[nkMI][1],inf=md==='inf',now=performance.now(),k=NK_R[nkRI];
+  if(md==='auto'){const lim=nkAuto(nkN)*1000,left=1-(now-nkStepT)/lim;nkBar.style.width=Math.max(0,left*100)+'%';
+    if(left<=0){/* 這個數字的時間到了：該拍的沒拍就結束，否則換下一個 */
+      if(nkN>0&&nkHit(nkN,k)&&!nkDone){nkN--;nkHist.pop();nkEnd(false,`${nkN+1} ${(nkN+1)%k===0?`是 ${k} 的倍數`:`裡面有 ${k}`}，要拍手`);return;}
+      nkN++;nkDone=false;nkStepT=now;nkHist.push({n:nkN,c:false});nkNum.classList.remove('pop');void nkNum.offsetWidth;nkNum.classList.add('pop');
+      try{if(rnAC&&rnAC.state==='running')rnTone(520+Math.min(40,nkN%10)*24,.07,.06,rnAC.currentTime,'triangle');}catch(_){}
+      nkUI();nkNum.classList.remove('clap');}
+    nkRaf=requestAnimationFrame(nkTick);return;}
   if(inf){const lim=nkLimit(nkN)*1000,left=1-(now-nkStepT)/lim;nkBar.style.width=Math.max(0,left*100)+'%';if(left<=0){const nx=nkN+1,k=NK_R[nkRI];nkEnd(false,`太慢了！${nx} ${nkHit(nx,k)?'要拍手':'要按 +1'}`);return;}}
   else nkInfo.textContent=`${((now-nkT0)/1000).toFixed(1)} 秒　最快 ${nkBest[nkKey()]?nkBest[nkKey()].toFixed(1)+' 秒':'—'}`;
   nkRaf=requestAnimationFrame(nkTick);}
 /* 按下「+1」或「拍手」：判斷下一個數字該用哪一個 */
-function nkPress(clap){if(cur!=='clap'||!menu.hidden)return;if(nkSt==='over'){nkReset();return;}const k=NK_R[nkRI],nx=nkN+1,need=nkHit(nx,k);
+function nkPress(clap){if(cur!=='clap'||!menu.hidden)return;if(nkSt==='over'){nkReset();if(NK_M[nkMI][1]!=='auto'||!clap)return;}const k=NK_R[nkRI],nx=nkN+1,need=nkHit(nx,k);
+  if(NK_M[nkMI][1]==='auto'){if(!clap)return;
+    if(nkSt==='ready'){nkSt='run';nkT0=performance.now();nkStepT=nkT0-nkAuto(0)*600;nkDone=false;nkUI();nkNum.textContent='預備';nkRaf=requestAnimationFrame(nkTick);return;}
+    if(nkN<1||nkDone)return;
+    if(!nkHit(nkN,k)){nkN--;nkHist.pop();nkEnd(false,`${nkN+1} 跟 ${k} 沒關係，不用拍`);return;}
+    nkDone=true;nkHist[nkHist.length-1].c=true;nkNum.classList.add('clap');
+    try{if(rnAC&&rnAC.state==='running'){const t=rnAC.currentTime;rnBurst('bandpass',1500,1.2,.5,.07,t);rnBurst('highpass',3000,.7,.25,.05,t+.004);}}catch(_){}
+    if(navigator.vibrate)try{navigator.vibrate(10);}catch(_){}
+    nkSeq.innerHTML=nkHist.slice(-9).map(h=>`<span class="${h.c?'c':''}">${h.c?'👏':h.n}</span>`).join('');return;}
   if(nkSt==='ready'){nkSt='run';nkT0=performance.now();nkStepT=nkT0;nkRaf=requestAnimationFrame(nkTick);}
   if(clap!==need){nkEnd(false,need?`${nx} ${nx%k===0?`是 ${k} 的倍數`:`裡面有 ${k}`}，要拍手`:`${nx} 跟 ${k} 沒關係，要按 +1`);return;}
   nkN=nx;nkHist.push({n:nx,c:need});nkStepT=performance.now();(clap?nkClap:nkAdd).classList.remove('hit');void nkNum.offsetWidth;nkNum.classList.remove('pop');void nkNum.offsetWidth;nkNum.classList.add('pop');
@@ -1543,7 +1560,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 25 版';
+const VER='第 26 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

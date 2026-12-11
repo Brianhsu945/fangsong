@@ -120,6 +120,9 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #dgMsg{color:var(--glass);font-weight:700;min-height:26px;text-align:center;margin:8px 0 6px;font-size:17px}
 #cc2{touch-action:none;border-radius:18px;display:block}
 #ctMsg{color:var(--glass);font-weight:700;min-height:44px;text-align:center;white-space:pre-line;line-height:1.4;margin:8px 6px 0;font-size:15px}
+#cy{touch-action:none;border-radius:18px;display:block}
+#yuMsg{color:var(--glass);font-weight:700;min-height:44px;text-align:center;white-space:pre-line;line-height:1.4;margin:8px 6px 0;font-size:14px}
+#fish .row{margin-top:8px}#fish .row .btn{padding:10px 28px}
 #catch .row{gap:8px;margin-top:8px}#catch .row .btn{padding:10px 14px}
 #nkTop{margin-top:2px}
 #nkSeq{display:flex;gap:6px;justify-content:center;align-items:center;min-height:34px;margin-top:10px;font-weight:800;font-size:19px;color:var(--soft)}
@@ -263,6 +266,11 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     <div id="ctMsg"></div>
     <div class="row"><button class="btn" id="ctBtn">開始</button><button class="btn ghost" id="ctSen">靈敏度：中</button><button class="btn ghost" id="ctZero">歸零</button></div>
   </section>
+  <section id="fish" hidden>
+    <canvas id="cy"></canvas>
+    <div id="yuMsg"></div>
+    <div class="row"><button class="btn" id="yuBtn">開始</button></div>
+  </section>
   <section id="amb" hidden>
     <canvas id="ca"></canvas>
     <div id="aGrid"></div>
@@ -326,7 +334,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 <script>
 {
 /* 全部遊戲放在選單裡；上方只放「選單」和最多三個我的最愛，點了馬上切換 */
-const GAMES=[['bubbles','泡泡'],['cards','翻牌'],['breath','呼吸'],['slide','拼圖'],['paint','塗色'],['sort','倒沙'],['snake','貪吃蛇'],['cover','蓋圓'],['tick','壓秒'],['beer','倒啤酒'],['rain','聽雨'],['crk','揉紙'],['ring','套圈圈'],['dog','搔癢柴犬'],['flip','丟水瓶'],['pizza','切披薩'],['amb','聽聲音'],['clap','數數拍手'],['catch','接水果']],GN=Object.fromEntries(GAMES);
+const GAMES=[['bubbles','泡泡'],['cards','翻牌'],['breath','呼吸'],['slide','拼圖'],['paint','塗色'],['sort','倒沙'],['snake','貪吃蛇'],['cover','蓋圓'],['tick','壓秒'],['beer','倒啤酒'],['rain','聽雨'],['crk','揉紙'],['ring','套圈圈'],['dog','搔癢柴犬'],['flip','丟水瓶'],['pizza','切披薩'],['amb','聽聲音'],['clap','數數拍手'],['catch','接水果'],['fish','撈魚']],GN=Object.fromEntries(GAMES);
 const navEl=document.querySelector('nav'),menu=document.getElementById('menu'),mGrid=document.getElementById('mGrid'),mTip=document.getElementById('mTip');
 let cur='bubbles',favs=['bubbles','breath','cards'];
 try{const f=JSON.parse(localStorage.getItem('favs')||'null');if(Array.isArray(f))favs=f.filter((x,i)=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(GN,x)&&f.indexOf(x)===i).slice(0,3);}catch(_){}
@@ -337,7 +345,7 @@ function navDraw(){const inF=favs.includes(cur);navEl.style.gridTemplateColumns=
   /* 現在玩的遊戲不在最愛裡時，在下面寫出名稱 */
   document.getElementById('curN').textContent=inF?'':GN[cur];}
 function menuDraw(){mGrid.innerHTML=GAMES.map(([t,n])=>{const f=favs.includes(t);return `<div class="mi${t===cur?' cur':''}"><button class="mg" data-t="${t}">${n}</button><button class="ms${f?' on':''}" data-f="${t}" aria-label="${f?'取消最愛':'加入最愛'}">${f?'★':'☆'}</button></div>`;}).join('');}
-function menuOpen(){resHide();snPause();qCancel();fCancel();ctPause();if(nkSt==='run')nkReset();setTimeout(()=>brSnd(0),0);if(rnBed)rnBed.gain.setTargetAtTime(0,rnAC.currentTime,.2);if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
+function menuOpen(){resHide();snPause();qCancel();fCancel();ctPause();yuPause();if(nkSt==='run')nkReset();setTimeout(()=>brSnd(0),0);if(rnBed)rnBed.gain.setTargetAtTime(0,rnAC.currentTime,.2);if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
   mTip.textContent='點 ☆ 加入我的最愛，最多 3 個，會出現在上方';menuDraw();menu.hidden=false;}
 /* 每一局結束的大結果牌：大大的表情、過關或再試一次、分數、星星，小朋友一眼看得懂。點一下畫面就收起來。
    lvl：0 再試一次、1 過關（一顆星）、2 很棒（兩顆星）、3 滿分（三顆星） */
@@ -381,7 +389,8 @@ function show(t){resHide();cur=t;navDraw();
   if(t==='pizza')zpFit();
   if(t==='amb'){aFit();aDraw();}
   if(t!=='clap'&&nkSt==='run')nkReset();
-  if(t==='catch')ctFit();else ctPause();}
+  if(t==='catch')ctFit();else ctPause();
+  if(t==='fish')yuFit();else yuPause();}
 navEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mOpen')menuOpen();else show(b.dataset.t);};
 mGrid.onclick=e=>{const f=e.target.closest('.ms');
   if(f){const t=f.dataset.f,i=favs.indexOf(t);
@@ -621,7 +630,7 @@ function snDraw(){const c=snPx;if(!c)return;const S=c*SN;sx.clearRect(0,0,S,S);
 snGo.onclick=()=>{if(snState==='run')snPause();else snRun();};
 snSp.onclick=()=>{spd=(spd+1)%SPD.length;snSp.textContent='速度：'+SPD[spd][0];if(snState==='run')snRun();};
 addEventListener('keydown',e=>{if(cur!=='snake')return;const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(k){e.preventDefault();snTurn(k[0],k[1]);}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){snPause();if(tkRun)tkIdle();qCancel();fCancel();if(brState==='pour'||brState==='settle')brNew();if(nkSt==='run')nkReset();ctPause();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){snPause();if(tkRun)tkIdle();qCancel();fCancel();if(brState==='pour'||brState==='settle')brNew();if(nkSt==='run')nkReset();ctPause();yuPause();}});
 addEventListener('resize',()=>{if(cur==='snake')snFit();if(cur==='sort')tDraw();});
 snInit();
 
@@ -1607,6 +1616,104 @@ ctZero.onclick=()=>{ctGam0=ctGam;ctTX=.5;ctUI();};
   ctC.addEventListener('pointerdown',e=>{ctDrag=true;try{ctC.setPointerCapture(e.pointerId);}catch(_){}mv(e);});ctC.addEventListener('pointermove',e=>{if(ctDrag)mv(e);});for(const n of['pointerup','pointercancel'])ctC.addEventListener(n,()=>{ctDrag=false;});}
 addEventListener('resize',()=>{if(cur==='catch')ctFit();});
 ctUI();
+/* ---------- 撈魚：手指按住移動網子，放開就撈。魚越大分數越高也越難撈；撈到水母會被電到、扣分 ---------- */
+const yuC=document.getElementById('cy'),yuG=yuC.getContext('2d'),yuBtn=document.getElementById('yuBtn'),yuMsg=document.getElementById('yuMsg');
+/* 名稱、身長（佔畫面寬）、分數、游速（每秒游過畫面寬的幾成）、出現機會、身體色、花紋色 */
+const YU_K=[{n:'小魚',len:.1,pt:10,v:[.1,.16],w:46,c:'#ffa94d',c2:'#ffd08a'},{n:'金魚',len:.145,pt:20,v:[.13,.2],w:30,c:'#ff5a3c',c2:'#fff1e6'},{n:'鯉魚',len:.2,pt:40,v:[.19,.27],w:17,c:'#3b4a5a',c2:'#f2b33d'},{n:'大錦鯉',len:.275,pt:80,v:[.29,.38],w:7,c:'#fffaf2',c2:'#f0412e'}];
+const YU_TIME=60,YU_R=.125,YU_JR=.062,YU_JPT=30,YU_STAR=[400,700,1000];
+let yuW=0,yuH=0,yuSt='ready',yuFish=[],yuJel=[],yuPop=[],yuScore=0,yuLeft=YU_TIME,yuT=0,yuRaf=0,yuLast=0,yuNX=.5,yuNY=.55,yuDown=false,yuScoop=0,yuStun=0,yuBest=0,yuGot=[0,0,0,0],yuJn=0,yuNextF=0,yuNextJ=0;
+try{yuBest=Math.max(0,Math.min(99999,Math.floor(+localStorage.getItem('yuBest'))||0));}catch(_){}
+function yuFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(200,Math.min(m.clientHeight-170,w*1.3)));
+  if(w!==yuW||h!==yuH){yuW=w;yuH=h;yuC.style.width=w+'px';yuC.style.height=h+'px';yuC.width=w*d;yuC.height=h*d;yuG.setTransform(d,0,0,d,0,0);}
+  if(yuSt==='ready'&&!yuFish.length){for(let i=0;i<6;i++)yuAddFish(true);yuAddJel(true);}yuDraw();if(yuSt==='run')yuGo();}
+function yuUI(){yuBtn.textContent=yuSt==='run'?'暫停':yuSt==='pause'?'繼續':yuSt==='over'?'再玩一次':'開始';
+  yuMsg.textContent=`小魚 10　金魚 20　鯉魚 40　大錦鯉 80　水母 −${YU_JPT}\n按住移動網子，放開就撈　最高 ${yuBest} 分`;}
+function yuPick(){let r=Math.random()*100;for(let i=0;i<YU_K.length;i++){r-=YU_K[i].w;if(r<0)return i;}return 0;}
+function yuAddFish(any){const k=yuPick(),K=YU_K[k],dir=Math.random()<.5?1:-1,v=K.v[0]+Math.random()*(K.v[1]-K.v[0]);
+  yuFish.push({k,dir,v:v*(1+Math.min(.35,yuT/YU_TIME*.35)),x:any?Math.random():dir>0?-K.len:1+K.len,y:.17+Math.random()*.74,ph:Math.random()*7,wy:(Math.random()-.5)*.03});}
+function yuAddJel(any){const up=Math.random()<.5;yuJel.push({x:.1+Math.random()*.8,y:any?.3+Math.random()*.5:up?1.1:-.1,vy:(up?-1:1)*(.045+Math.random()*.035),ph:Math.random()*7});}
+function yuNew(){yuFish=[];yuJel=[];yuPop=[];yuScore=0;yuLeft=YU_TIME;yuT=0;yuGot=[0,0,0,0];yuJn=0;yuScoop=0;yuStun=0;yuNextF=0;yuNextJ=2;for(let i=0;i<6;i++)yuAddFish(true);yuAddJel(true);}
+function yuSnd(kind,k){try{if(!rnAC||rnAC.state!=='running')return;const t=rnAC.currentTime;
+  if(kind==='splash'){rnBurst('lowpass',1400,.7,.2,.16,t);rnBurst('highpass',2600,.7,.1,.1,t+.03);}
+  else if(kind==='got'){rnTone(520+k*130,.13,.1,t,'triangle');rnTone(780+k*195,.11,.16,t+.08,'triangle');}
+  else if(kind==='zap'){rnTone(140,.16,.22,t,'sawtooth');rnBurst('highpass',3200,.7,.14,.18,t);}}catch(_){}}
+/* 放開手指：在網子的位置撈一下。魚的身體中心要在網子裡才算；魚越大，要對得越準 */
+function yuDo(){if(yuSt!=='run'||yuT<yuStun||yuT<yuScoop+.45)return;yuScoop=yuT;yuSnd('splash');const W=yuW,H=yuH,nx=yuNX*W,ny=yuNY*H,R=YU_R*W;
+  for(const j of yuJel){if(Math.hypot(j.x*W-nx,j.y*H-ny)<R*.8){j.d=1;yuJn++;yuScore=Math.max(0,yuScore-YU_JPT);yuStun=yuT+1.2;yuPop.push({x:yuNX,y:yuNY,t:0,s:'被電到 −'+YU_JPT,c:'#ffe14a'});yuSnd('zap');if(navigator.vibrate)try{navigator.vibrate([30,40,30]);}catch(_){}return;}}
+  let n=0;for(const f of yuFish){const K=YU_K[f.k],lim=Math.max(R*.35,R-K.len*W*.3);if(!f.d&&Math.hypot(f.x*W-nx,f.y*H-ny)<lim){f.d=1;f.dt=0;n++;yuScore+=K.pt;yuGot[f.k]++;yuPop.push({x:f.x,y:f.y-.03*n,t:0,s:'+'+K.pt,c:f.k>1?'#ffe14a':'#fff'});yuSnd('got',f.k);}}
+  if(n&&navigator.vibrate)try{navigator.vibrate(10);}catch(_){}}
+function yuEnd(){yuSt='over';yuDown=false;const nb=yuScore>yuBest;if(nb){yuBest=yuScore;try{localStorage.setItem('yuBest',yuBest);}catch(_){}}
+  const lvl=yuScore>=YU_STAR[2]?3:yuScore>=YU_STAR[1]?2:yuScore>=YU_STAR[0]?1:0;if(lvl===3)fireworks();
+  result({lvl,title:['','過關！','很棒！','太厲害了！'][lvl],score:`${yuScore} 分`,note:(lvl?'':`${YU_STAR[0]} 分才過關　`)+`撈到 ${yuGot.reduce((a,b)=>a+b,0)} 條`+(yuGot[3]?`，大錦鯉 ${yuGot[3]} 條`:'')+(nb&&yuScore>0?'　新紀錄！':'')});yuUI();}
+function yuStep(dt){yuT+=dt;yuLeft=Math.max(0,YU_TIME-yuT);const hard=yuT/YU_TIME;
+  for(const f of yuFish){if(f.d){f.dt+=dt;continue;}f.ph+=dt*(5+f.v*18);f.x+=f.dir*f.v*dt;f.y=Math.max(.14,Math.min(.94,f.y+Math.sin(f.ph*.35)*f.wy*dt));}
+  yuFish=yuFish.filter(f=>f.d?f.dt<.3:f.x>-.35&&f.x<1.35);
+  for(const j of yuJel){j.ph+=dt*2.4;j.y+=j.vy*dt*(1+.5*Math.sin(j.ph));j.x+=Math.sin(j.ph*.4)*.012*dt;}
+  yuJel=yuJel.filter(j=>!j.d&&j.y>-.15&&j.y<1.15);
+  if(yuFish.length<7+Math.round(hard*3)&&yuT>=yuNextF){yuAddFish();yuNextF=yuT+.35+Math.random()*.4;}
+  if(yuJel.length<1+Math.round(hard*3)&&yuT>=yuNextJ){yuAddJel();yuNextJ=yuT+2+Math.random()*2;}
+  for(const p of yuPop)p.t+=dt;yuPop=yuPop.filter(p=>p.t<.8);
+  if(yuLeft<=0)yuEnd();}
+function yuFishDraw(g,f,W,H){const K=YU_K[f.k],L=K.len*W,B=L*.2,wag=Math.sin(f.ph)*.5,s=f.d?Math.max(0,1-f.dt/.3):1;
+  g.save();g.translate(f.x*W,f.y*H);g.scale(f.dir*s,s);g.rotate(Math.sin(f.ph*.5)*.06);
+  g.fillStyle='rgba(4,40,60,.22)';g.beginPath();g.ellipse(L*.03,B*.9,L*.42,B*.8,0,0,7);g.fill();
+  /* 尾巴、胸鰭 */
+  g.fillStyle=f.k===3?'#ffd9cf':K.c;g.globalAlpha=.9;g.beginPath();g.moveTo(-L*.3,0);g.quadraticCurveTo(-L*.45,-B*.2+wag*B,-L*.56,-B*1.05+wag*B*1.6);g.quadraticCurveTo(-L*.48,wag*B*1.2,-L*.56,B*1.05+wag*B*1.6);g.quadraticCurveTo(-L*.45,B*.2+wag*B,-L*.3,0);g.fill();
+  for(const sd of[-1,1]){g.beginPath();g.ellipse(L*.1,sd*B*1.05,L*.1,B*.38,sd*(.6+wag*.2),0,7);g.fill();}g.globalAlpha=1;
+  /* 身體 */
+  g.fillStyle=K.c;g.beginPath();g.moveTo(L*.46,0);g.bezierCurveTo(L*.4,-B*1.15,-L*.1,-B*1.2,-L*.34,-B*.18);g.lineTo(-L*.34,B*.18);g.bezierCurveTo(-L*.1,B*1.2,L*.4,B*1.15,L*.46,0);g.fill();
+  /* 花紋 */
+  g.save();g.clip();g.fillStyle=K.c2;
+  if(f.k===0){g.globalAlpha=.7;g.beginPath();g.ellipse(L*.05,0,L*.3,B*.3,0,0,7);g.fill();}
+  else if(f.k===1){g.beginPath();g.ellipse(-L*.12,0,L*.16,B*1.3,0,0,7);g.fill();g.beginPath();g.ellipse(L*.44,0,L*.07,B*.6,0,0,7);g.fill();}
+  else if(f.k===2){g.globalAlpha=.85;for(let i=0;i<5;i++){g.beginPath();g.arc(L*(.28-i*.13),(i%2?-1:1)*B*.25,B*.3,0,7);g.fill();}}
+  else{g.beginPath();g.ellipse(L*.2,-B*.3,L*.11,B*.7,.3,0,7);g.fill();g.beginPath();g.ellipse(-L*.08,B*.35,L*.13,B*.6,-.4,0,7);g.fill();g.beginPath();g.ellipse(-L*.27,-B*.1,L*.07,B*.5,0,0,7);g.fill();g.fillStyle='#2b2f36';g.beginPath();g.ellipse(L*.04,-B*.75,L*.06,B*.3,0,0,7);g.fill();}
+  g.restore();g.globalAlpha=1;
+  /* 背鰭線、眼睛 */
+  g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=Math.max(1,L*.02);g.beginPath();g.moveTo(L*.22,0);g.lineTo(-L*.22,0);g.stroke();
+  g.fillStyle='#16202a';for(const sd of[-1,1]){g.beginPath();g.arc(L*.33,sd*B*.62,Math.max(1.3,L*.028),0,7);g.fill();}
+  g.restore();}
+function yuJelDraw(g,j,W,H){const r=YU_JR*W,p=1+Math.sin(j.ph*2)*.1;g.save();g.translate(j.x*W,j.y*H);
+  g.strokeStyle='rgba(236,170,255,.75)';g.lineWidth=Math.max(1.4,r*.11);g.lineCap='round';for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(i*r*.3,r*.25);g.quadraticCurveTo(i*r*.3+Math.sin(j.ph*2+i)*r*.35,r*.9,i*r*.36+Math.sin(j.ph*2+i+1)*r*.3,r*1.55);g.stroke();}
+  const gr=g.createRadialGradient(0,-r*.2,r*.1,0,0,r*1.1);gr.addColorStop(0,'rgba(255,235,255,.95)');gr.addColorStop(1,'rgba(214,120,255,.7)');g.fillStyle=gr;
+  g.beginPath();g.moveTo(-r*p,r*.3);g.bezierCurveTo(-r*p,-r*1.15/p,r*p,-r*1.15/p,r*p,r*.3);g.quadraticCurveTo(r*.5*p,r*.05,0,r*.3);g.quadraticCurveTo(-r*.5*p,r*.05,-r*p,r*.3);g.fill();
+  g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=1.5;g.stroke();
+  g.fillStyle='#ffe14a';g.font='900 '+Math.round(r*.8)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('⚡',0,-r*.25);g.restore();}
+function yuDraw(){const g=yuG,W=yuW,H=yuH;if(!W)return;g.clearRect(0,0,W,H);g.save();g.beginPath();g.roundRect(0,0,W,H,18);g.clip();
+  /* 池塘：水、池底石頭、水面波光、荷葉 */
+  let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#3fc1c9');gr.addColorStop(1,'#12789b');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(6,60,84,.28)';for(let i=0;i<14;i++){const a=i*2.4;g.beginPath();g.ellipse(W*(.5+.47*Math.sin(a*1.7)),H*(.55+.42*Math.cos(a*1.3)),W*(.035+.02*Math.sin(a*3)),W*.024,a,0,7);g.fill();}
+  g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=2;for(let i=0;i<7;i++){const y=H*(.16+i*.12),o=Math.sin(yuT*.8+i*1.3)*W*.04;g.beginPath();g.moveTo(W*.08+o+i%3*W*.2,y);g.quadraticCurveTo(W*.2+o+i%3*W*.2,y-7,W*.32+o+i%3*W*.2,y);g.stroke();}
+  for(const f of yuFish)yuFishDraw(g,f,W,H);for(const j of yuJel)yuJelDraw(g,j,W,H);
+  for(const p of[[.07,.2,.08,.6],[.93,.9,.1,2.6],[.9,.17,.06,4.2]]){g.fillStyle='#3fae5a';g.beginPath();g.moveTo(p[0]*W,p[1]*H);g.arc(p[0]*W,p[1]*H,p[2]*W,p[3],p[3]+5.6);g.closePath();g.fill();g.strokeStyle='rgba(20,90,40,.5)';g.lineWidth=1.5;g.stroke();}
+  /* 網子：按著時跟著手指（畫在手指上方才不會被擋住），放開的瞬間往下撈 */
+  if(yuSt==='run'||yuSt==='pause'){const nx=yuNX*W,ny=yuNY*H,R=YU_R*W,a=Math.min(1,(yuT-yuScoop)/.32),dip=yuScoop&&a<1?Math.sin(a*Math.PI):0,stun=yuT<yuStun,rr=R*(1-dip*.12);
+    g.save();g.globalAlpha=yuDown||dip||stun?1:.55;g.strokeStyle='#8a5a2e';g.lineWidth=R*.2;g.lineCap='round';g.beginPath();g.moveTo(nx+rr*.72,ny+rr*.72);g.lineTo(nx+R*1.75,ny+R*1.75);g.stroke();
+    g.fillStyle=stun?'rgba(255,225,74,.35)':`rgba(255,255,255,${.16+dip*.3})`;g.beginPath();g.arc(nx,ny,rr,0,7);g.fill();
+    g.save();g.beginPath();g.arc(nx,ny,rr,0,7);g.clip();g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1;for(let i=-4;i<=4;i++){g.beginPath();g.moveTo(nx+i*R*.25,ny-R);g.lineTo(nx+i*R*.25,ny+R);g.moveTo(nx-R,ny+i*R*.25);g.lineTo(nx+R,ny+i*R*.25);g.stroke();}g.restore();
+    g.strokeStyle=stun?'#ffe14a':'#ffffff';g.lineWidth=R*.14;g.beginPath();g.arc(nx,ny,rr,0,7);g.stroke();
+    if(dip){g.strokeStyle=`rgba(255,255,255,${.7*(1-a)})`;g.lineWidth=3;g.beginPath();g.arc(nx,ny,R*(1+a*.7),0,7);g.stroke();}
+    if(stun){g.font=Math.round(R*.9)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('⚡',nx,ny);}g.restore();}
+  /* 加分、扣分的字 */
+  g.textAlign='center';g.textBaseline='middle';g.font='900 '+Math.round(W*.065)+'px system-ui,sans-serif';for(const p of yuPop){g.globalAlpha=1-p.t/.8;g.lineWidth=4;g.strokeStyle='rgba(8,28,41,.75)';g.fillStyle=p.c;const px=Math.max(W*.2,Math.min(W*.8,p.x*W));g.strokeText(p.s,px,p.y*H-p.t*46);g.fillText(p.s,px,p.y*H-p.t*46);}g.globalAlpha=1;
+  /* 上方：剩下的時間（長條＋秒數）、分數 */
+  g.fillStyle='rgba(8,28,41,.35)';g.beginPath();g.roundRect(10,10,W-20,10,5);g.fill();g.fillStyle=yuLeft<=10?'#ffb14a':'#7dffb3';g.beginPath();g.roundRect(10,10,Math.max(10,(W-20)*yuLeft/YU_TIME),10,5);g.fill();
+  g.font='900 '+Math.round(W*.065)+'px system-ui,sans-serif';g.lineWidth=5;g.strokeStyle='rgba(8,28,41,.6)';g.fillStyle='#fff';g.textAlign='left';g.strokeText('⏱ '+Math.ceil(yuLeft),12,H*.05+26);g.fillText('⏱ '+Math.ceil(yuLeft),12,H*.05+26);
+  g.textAlign='right';g.strokeText(yuScore+' 分',W-12,H*.05+26);g.fillText(yuScore+' 分',W-12,H*.05+26);
+  if(yuSt==='ready'||yuSt==='pause'){g.fillStyle='rgba(8,28,41,.55)';g.beginPath();g.roundRect(W/2-110,H*.5-22,220,44,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='800 18px system-ui,sans-serif';g.fillText(yuSt==='pause'?'暫停中':'按「開始」',W/2,H*.5);}
+  g.restore();yuC.dataset.s=yuScore;yuC.dataset.t=yuLeft.toFixed(1);yuC.dataset.st=yuSt;yuC.dataset.stun=yuT<yuStun?1:0;yuC.dataset.net=yuNX.toFixed(3)+','+yuNY.toFixed(3);
+  yuC.dataset.f=yuFish.filter(f=>!f.d).map(f=>f.k+':'+f.x.toFixed(3)+':'+f.y.toFixed(3)+':'+(f.dir*f.v).toFixed(3)).join('|');yuC.dataset.j=yuJel.map(j=>j.x.toFixed(3)+':'+j.y.toFixed(3)).join('|');}
+function yuLoop(ts){const dt=Math.min(.05,(ts-yuLast)/1000||0);yuLast=ts;if(yuSt==='run')yuStep(dt);yuDraw();if(cur==='fish'&&menu.hidden&&yuSt==='run')yuRaf=requestAnimationFrame(yuLoop);else yuRaf=0;}
+function yuGo(){if(!yuRaf&&cur==='fish'){yuLast=performance.now();yuRaf=requestAnimationFrame(yuLoop);}}
+function yuPause(){yuDown=false;if(yuSt==='run'){yuSt='pause';yuUI();yuDraw();}}
+yuBtn.onclick=()=>{rnAudio();if(yuSt==='run'){yuPause();return;}if(yuSt==='ready'||yuSt==='over')yuNew();yuSt='run';yuUI();yuGo();};
+{const mv=e=>{const r=yuC.getBoundingClientRect();yuNX=Math.max(.08,Math.min(.92,(e.clientX-r.left)/r.width));yuNY=Math.max(.12,Math.min(.94,(e.clientY-r.top)/r.height-.1*r.width/r.height));};
+  yuC.addEventListener('pointerdown',e=>{e.preventDefault();if(yuSt!=='run')return;yuDown=true;try{yuC.setPointerCapture(e.pointerId);}catch(_){}mv(e);});
+  yuC.addEventListener('pointermove',e=>{if(yuDown)mv(e);});
+  yuC.addEventListener('pointerup',e=>{if(!yuDown)return;yuDown=false;mv(e);yuDo();});
+  yuC.addEventListener('pointercancel',()=>{yuDown=false;});}
+addEventListener('resize',()=>{if(cur==='fish')yuFit();});
+yuUI();
 aTick=setInterval(()=>{if(aEnd&&Date.now()>=aEnd)aAllOff(4);else if(aEnd&&cur==='amb')aDraw();},5000);
 addEventListener('resize',()=>{if(cur==='amb')aFit();});
 aDraw();
@@ -1630,7 +1737,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 27 版';
+const VER='第 28 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

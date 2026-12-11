@@ -118,6 +118,9 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #cr{touch-action:none;border-radius:18px;cursor:grab}
 #cd{touch-action:none;border-radius:18px;display:block}
 #dgMsg{color:var(--glass);font-weight:700;min-height:26px;text-align:center;margin:8px 0 6px;font-size:17px}
+#cc2{touch-action:none;border-radius:18px;display:block}
+#ctMsg{color:var(--glass);font-weight:700;min-height:44px;text-align:center;white-space:pre-line;line-height:1.4;margin:8px 6px 0;font-size:15px}
+#catch .row{gap:8px;margin-top:8px}#catch .row .btn{padding:10px 14px}
 #nkTop{margin-top:2px}
 #nkSeq{display:flex;gap:6px;justify-content:center;align-items:center;min-height:34px;margin-top:10px;font-weight:800;font-size:19px;color:var(--soft)}
 #nkSeq span{min-width:30px;text-align:center;opacity:.55}#nkSeq span:last-child{opacity:1;color:var(--ink)}#nkSeq span.c{font-size:17px}
@@ -255,6 +258,11 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     <div id="nkInfo"></div>
     <div id="nkBtns"><button id="nkAdd">+1</button><button id="nkClap">👏<small>拍手</small></button></div>
   </section>
+  <section id="catch" hidden>
+    <canvas id="cc2"></canvas>
+    <div id="ctMsg"></div>
+    <div class="row"><button class="btn" id="ctBtn">開始</button><button class="btn ghost" id="ctSen">靈敏度：中</button><button class="btn ghost" id="ctZero">歸零</button></div>
+  </section>
   <section id="amb" hidden>
     <canvas id="ca"></canvas>
     <div id="aGrid"></div>
@@ -318,7 +326,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 <script>
 {
 /* 全部遊戲放在選單裡；上方只放「選單」和最多三個我的最愛，點了馬上切換 */
-const GAMES=[['bubbles','泡泡'],['cards','翻牌'],['breath','呼吸'],['slide','拼圖'],['paint','塗色'],['sort','倒沙'],['snake','貪吃蛇'],['cover','蓋圓'],['tick','壓秒'],['beer','倒啤酒'],['rain','聽雨'],['crk','揉紙'],['ring','套圈圈'],['dog','搔癢柴犬'],['flip','丟水瓶'],['pizza','切披薩'],['amb','聽聲音'],['clap','數數拍手']],GN=Object.fromEntries(GAMES);
+const GAMES=[['bubbles','泡泡'],['cards','翻牌'],['breath','呼吸'],['slide','拼圖'],['paint','塗色'],['sort','倒沙'],['snake','貪吃蛇'],['cover','蓋圓'],['tick','壓秒'],['beer','倒啤酒'],['rain','聽雨'],['crk','揉紙'],['ring','套圈圈'],['dog','搔癢柴犬'],['flip','丟水瓶'],['pizza','切披薩'],['amb','聽聲音'],['clap','數數拍手'],['catch','接水果']],GN=Object.fromEntries(GAMES);
 const navEl=document.querySelector('nav'),menu=document.getElementById('menu'),mGrid=document.getElementById('mGrid'),mTip=document.getElementById('mTip');
 let cur='bubbles',favs=['bubbles','breath','cards'];
 try{const f=JSON.parse(localStorage.getItem('favs')||'null');if(Array.isArray(f))favs=f.filter((x,i)=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(GN,x)&&f.indexOf(x)===i).slice(0,3);}catch(_){}
@@ -329,7 +337,7 @@ function navDraw(){const inF=favs.includes(cur);navEl.style.gridTemplateColumns=
   /* 現在玩的遊戲不在最愛裡時，在下面寫出名稱 */
   document.getElementById('curN').textContent=inF?'':GN[cur];}
 function menuDraw(){mGrid.innerHTML=GAMES.map(([t,n])=>{const f=favs.includes(t);return `<div class="mi${t===cur?' cur':''}"><button class="mg" data-t="${t}">${n}</button><button class="ms${f?' on':''}" data-f="${t}" aria-label="${f?'取消最愛':'加入最愛'}">${f?'★':'☆'}</button></div>`;}).join('');}
-function menuOpen(){resHide();snPause();qCancel();fCancel();if(nkSt==='run')nkReset();setTimeout(()=>brSnd(0),0);if(rnBed)rnBed.gain.setTargetAtTime(0,rnAC.currentTime,.2);if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
+function menuOpen(){resHide();snPause();qCancel();fCancel();ctPause();if(nkSt==='run')nkReset();setTimeout(()=>brSnd(0),0);if(rnBed)rnBed.gain.setTargetAtTime(0,rnAC.currentTime,.2);if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
   mTip.textContent='點 ☆ 加入我的最愛，最多 3 個，會出現在上方';menuDraw();menu.hidden=false;}
 /* 每一局結束的大結果牌：大大的表情、過關或再試一次、分數、星星，小朋友一眼看得懂。點一下畫面就收起來。
    lvl：0 再試一次、1 過關（一顆星）、2 很棒（兩顆星）、3 滿分（三顆星） */
@@ -372,7 +380,8 @@ function show(t){resHide();cur=t;navDraw();
   if(t==='flip')fFit();else fCancel();
   if(t==='pizza')zpFit();
   if(t==='amb'){aFit();aDraw();}
-  if(t!=='clap'&&nkSt==='run')nkReset();}
+  if(t!=='clap'&&nkSt==='run')nkReset();
+  if(t==='catch')ctFit();else ctPause();}
 navEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mOpen')menuOpen();else show(b.dataset.t);};
 mGrid.onclick=e=>{const f=e.target.closest('.ms');
   if(f){const t=f.dataset.f,i=favs.indexOf(t);
@@ -612,7 +621,7 @@ function snDraw(){const c=snPx;if(!c)return;const S=c*SN;sx.clearRect(0,0,S,S);
 snGo.onclick=()=>{if(snState==='run')snPause();else snRun();};
 snSp.onclick=()=>{spd=(spd+1)%SPD.length;snSp.textContent='速度：'+SPD[spd][0];if(snState==='run')snRun();};
 addEventListener('keydown',e=>{if(cur!=='snake')return;const k={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(k){e.preventDefault();snTurn(k[0],k[1]);}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){snPause();if(tkRun)tkIdle();qCancel();fCancel();if(brState==='pour'||brState==='settle')brNew();if(nkSt==='run')nkReset();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){snPause();if(tkRun)tkIdle();qCancel();fCancel();if(brState==='pour'||brState==='settle')brNew();if(nkSt==='run')nkReset();ctPause();}});
 addEventListener('resize',()=>{if(cur==='snake')snFit();if(cur==='sort')tDraw();});
 snInit();
 
@@ -1537,6 +1546,67 @@ for(const[b,c]of[[nkAdd,false],[nkClap,true]]){b.addEventListener('pointerdown',
 nkRuleB.onclick=()=>{if(nkSt==='run')return;nkRI=(nkRI+1)%NK_R.length;nkReset();};
 nkModeB.onclick=()=>{if(nkSt==='run')return;nkMI=(nkMI+1)%NK_M.length;nkReset();};
 nkReset();
+/* ---------- 接水果：把手機左右傾斜，讓籃子移動去接掉下來的水果 ----------
+   iPhone 要先按一顆按鈕並按「允許」才讀得到傾斜；讀不到（不允許、或這台裝置沒有感應器）就改成用手指左右拖 */
+const ctC=document.getElementById('cc2'),ctG=ctC.getContext('2d'),ctBtn=document.getElementById('ctBtn'),ctMsg=document.getElementById('ctMsg'),ctSen=document.getElementById('ctSen'),ctZero=document.getElementById('ctZero');
+const CT_S=[['低',34],['中',24],['高',15]],CT_F=['🍎','🍊','🍇','🍓','🍌','🍑','🍐'],CT_GOAL=30;
+let ctW=0,ctH=0,ctSt='ready',ctSI=1,ctX=.5,ctTX=.5,ctGam=0,ctGam0=0,ctGot=false,ctAsk=false,ctTilt=false,ctItems=[],ctPop=[],ctScore=0,ctLife=3,ctNext=0,ctT=0,ctRaf=0,ctLast=0,ctDrag=false,ctBest=0,ctListen=false;
+try{ctBest=Math.max(0,Math.min(9999,Math.floor(+localStorage.getItem('ctBest'))||0));}catch(_){}
+function ctFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.min(m.clientWidth*.94,440)),h=Math.round(Math.max(200,Math.min(m.clientHeight-196,w*1.3)));
+  if(w!==ctW||h!==ctH){ctW=w;ctH=h;ctC.style.width=w+'px';ctC.style.height=h+'px';ctC.width=w*d;ctC.height=h*d;ctG.setTransform(d,0,0,d,0,0);}ctDraw();if(ctSt==='run')ctGo();}
+function ctUI(){ctSen.textContent='靈敏度：'+CT_S[ctSI][0];ctBtn.textContent=ctSt==='run'?'暫停':ctSt==='pause'?'繼續':ctSt==='over'?'再玩一次':'開始';
+  const how=!ctAsk?'按「開始」後請按「允許」，就能用傾斜手機來移動籃子':ctTilt&&ctGot?'左右傾斜手機移動籃子；籃子歪了就按「歸零」':'讀不到手機的傾斜，請用手指在畫面上左右拖';
+  ctMsg.textContent=`接到 ${ctScore}／${CT_GOAL}　最高 ${ctBest}\n${how}`;}
+/* 讀手機的左右傾斜角度（度）。平放或直拿都可以，按「歸零」會把目前的角度當成正中間 */
+function ctOri(e){if(e.gamma==null)return;ctGot=true;ctGam=Math.max(-80,Math.min(80,e.gamma));}
+async function ctPerm(){ctAsk=true;let ok=false;try{const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission==='function')ok=(await D.requestPermission())==='granted';else ok=!!D;}catch(_){ok=false;}
+  ctTilt=ok;if(ok&&!ctListen){ctListen=true;addEventListener('deviceorientation',ctOri);}
+  /* 等一下看有沒有真的收到角度，第一筆當作正中間 */
+  setTimeout(()=>{if(ctGot)ctGam0=ctGam;ctUI();},500);}
+function ctNew(){ctItems=[];ctPop=[];ctScore=0;ctLife=3;ctT=0;ctNext=.6;ctX=ctTX=.5;ctGam0=ctGam;}
+function ctSpawn(){const hard=Math.min(1,ctScore/CT_GOAL);ctItems.push({x:.08+Math.random()*.84,y:-.06,v:.3+hard*.28+Math.random()*.06,f:CT_F[Math.random()*CT_F.length|0],r:Math.random()*6,vr:(Math.random()-.5)*3});ctNext=ctT+Math.max(.55,1.25-hard*.6)+Math.random()*.3;}
+function ctEnd(win){ctSt='over';if(ctScore>ctBest){ctBest=ctScore;try{localStorage.setItem('ctBest',ctBest);}catch(_){}}if(win)fireworks();
+  result({lvl:win?Math.max(1,ctLife):0,title:win?'過關！':'',score:`接到 ${ctScore} 顆`,stars:win,note:win?(ctLife===3?'一顆都沒漏！':`漏了 ${3-ctLife} 顆`):`接到 ${CT_GOAL} 顆才過關`});ctUI();}
+function ctStep(dt){ctT+=dt;
+  /* 籃子的目標位置：傾斜角度換算成左右位置；沒有傾斜感應就跟著手指 */
+  if(ctTilt&&ctGot&&!ctDrag)ctTX=Math.max(.08,Math.min(.92,.5+(ctGam-ctGam0)/CT_S[ctSI][1]*.5));
+  ctX+=(ctTX-ctX)*Math.min(1,dt*12);
+  if(ctT>=ctNext)ctSpawn();const by=.86,bw=.115;
+  for(const it of ctItems){it.y+=it.v*dt;it.r+=it.vr*dt;
+    if(!it.d&&it.y>=by-.02&&it.y<=by+.05&&Math.abs(it.x-ctX)<bw){it.d=1;ctScore++;ctPop.push({x:it.x,y:by-.04,t:0,s:'+1',c:'#fff'});try{if(rnAC&&rnAC.state==='running')rnTone(660+ctScore%8*40,.12,.09,rnAC.currentTime,'triangle');}catch(_){}if(navigator.vibrate)try{navigator.vibrate(8);}catch(_){}}
+    else if(!it.d&&it.y>1.02){it.d=1;ctLife--;ctPop.push({x:it.x,y:.95,t:0,s:'漏了',c:'#ffb14a'});try{if(rnAC&&rnAC.state==='running')rnTone(170,.12,.14,rnAC.currentTime,'triangle');}catch(_){}}}
+  ctItems=ctItems.filter(i=>!i.d);for(const p of ctPop)p.t+=dt;ctPop=ctPop.filter(p=>p.t<.7);
+  if(ctScore>=CT_GOAL)ctEnd(true);else if(ctLife<=0)ctEnd(false);else if(ctScore%5===0)ctUI();}
+function ctDraw(){const g=ctG,W=ctW,H=ctH;if(!W)return;g.clearRect(0,0,W,H);g.save();g.beginPath();g.roundRect(0,0,W,H,18);g.clip();
+  /* 果園：天空、樹冠、草地 */
+  let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#8fd3ff');gr.addColorStop(1,'#dff4ff');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='#4fae62';for(let i=0;i<6;i++){g.beginPath();g.arc(W*(i/5),H*.02,W*.16,0,7);g.fill();}g.fillStyle='#63c476';for(let i=0;i<5;i++){g.beginPath();g.arc(W*(i/4+.1),H*.0,W*.12,0,7);g.fill();}
+  g.fillStyle='#7ed957';g.fillRect(0,H*.93,W,H*.07);g.fillStyle='#5fc24a';for(let x=0;x<W;x+=14){g.beginPath();g.moveTo(x,H*.93);g.lineTo(x+7,H*.9);g.lineTo(x+14,H*.93);g.fill();}
+  /* 水果 */
+  g.textAlign='center';g.textBaseline='middle';const fs=Math.round(W*.105);g.font=fs+'px system-ui,sans-serif';for(const it of ctItems){g.save();g.translate(it.x*W,it.y*H);g.rotate(Math.sin(it.r)*.35);g.fillText(it.f,0,0);g.restore();}
+  /* 籃子 */
+  const bx=ctX*W,by=H*.86,bw=W*.13,bh=H*.075;g.fillStyle='rgba(0,0,0,.14)';g.beginPath();g.ellipse(bx,H*.945,bw*.9,H*.012,0,0,7);g.fill();
+  g.fillStyle='#c98a4f';g.strokeStyle='#8a5a2e';g.lineWidth=2.5;g.beginPath();g.moveTo(bx-bw,by);g.lineTo(bx+bw,by);g.lineTo(bx+bw*.78,by+bh);g.lineTo(bx-bw*.78,by+bh);g.closePath();g.fill();g.stroke();
+  g.lineWidth=1.3;for(let i=1;i<4;i++){g.beginPath();g.moveTo(bx-bw*(1-i*.055),by+bh*i/4);g.lineTo(bx+bw*(1-i*.055),by+bh*i/4);g.stroke();}for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(bx+i*bw*.4,by);g.lineTo(bx+i*bw*.32,by+bh);g.stroke();}
+  g.fillStyle='#e0a868';g.beginPath();g.ellipse(bx,by,bw,H*.014,0,0,7);g.fill();g.lineWidth=2.5;g.stroke();
+  /* 加分和漏接的字 */
+  g.font='900 '+Math.round(W*.06)+'px system-ui,sans-serif';for(const p of ctPop){g.globalAlpha=1-p.t/.7;g.lineWidth=4;g.strokeStyle='rgba(8,28,41,.7)';g.fillStyle=p.c;g.strokeText(p.s,p.x*W,p.y*H-p.t*40);g.fillText(p.s,p.x*W,p.y*H-p.t*40);}g.globalAlpha=1;
+  /* 左上：還能漏幾顆；右上：接到幾顆 */
+  g.font=Math.round(W*.06)+'px system-ui,sans-serif';g.textAlign='left';g.fillText('❤️'.repeat(Math.max(0,ctLife))+'🤍'.repeat(3-Math.max(0,ctLife)),10,H*.05+4);
+  g.textAlign='right';g.font='900 '+Math.round(W*.07)+'px system-ui,sans-serif';g.lineWidth=5;g.strokeStyle='rgba(8,28,41,.6)';g.fillStyle='#fff';g.strokeText(ctScore+'／'+CT_GOAL,W-12,H*.05+4);g.fillText(ctScore+'／'+CT_GOAL,W-12,H*.05+4);
+  if(ctSt!=='run'&&ctSt!=='over'){g.fillStyle='rgba(8,28,41,.5)';g.beginPath();g.roundRect(W/2-110,H*.45-22,220,44,22);g.fill();g.fillStyle='#fff';g.textAlign='center';g.font='800 18px system-ui,sans-serif';g.fillText(ctSt==='pause'?'暫停中':'按「開始」',W/2,H*.45);}
+  g.restore();ctC.dataset.x=ctX.toFixed(3);ctC.dataset.n=ctScore;ctC.dataset.l=ctLife;}
+function ctLoop(ts){const dt=Math.min(.05,(ts-ctLast)/1000||0);ctLast=ts;if(ctSt==='run')ctStep(dt);ctDraw();if(cur==='catch'&&menu.hidden&&ctSt==='run')ctRaf=requestAnimationFrame(ctLoop);else ctRaf=0;}
+function ctGo(){if(!ctRaf&&cur==='catch'){ctLast=performance.now();ctRaf=requestAnimationFrame(ctLoop);}}
+function ctPause(){if(ctSt==='run'){ctSt='pause';ctUI();ctDraw();}}
+ctBtn.onclick=async()=>{rnAudio();if(!ctAsk)await ctPerm();if(ctSt==='run'){ctPause();return;}if(ctSt==='ready'||ctSt==='over')ctNew();ctSt='run';ctGam0=ctGot?ctGam:0;ctUI();ctGo();};
+ctSen.onclick=()=>{ctSI=(ctSI+1)%CT_S.length;ctUI();};
+ctZero.onclick=()=>{ctGam0=ctGam;ctTX=.5;ctUI();};
+/* 手指拖也可以移動籃子（讀不到傾斜時靠這個） */
+{const mv=e=>{const r=ctC.getBoundingClientRect();ctTX=Math.max(.08,Math.min(.92,(e.clientX-r.left)/r.width));};
+  ctC.addEventListener('pointerdown',e=>{ctDrag=true;try{ctC.setPointerCapture(e.pointerId);}catch(_){}mv(e);});ctC.addEventListener('pointermove',e=>{if(ctDrag)mv(e);});for(const n of['pointerup','pointercancel'])ctC.addEventListener(n,()=>{ctDrag=false;});}
+addEventListener('resize',()=>{if(cur==='catch')ctFit();});
+ctUI();
 aTick=setInterval(()=>{if(aEnd&&Date.now()>=aEnd)aAllOff(4);else if(aEnd&&cur==='amb')aDraw();},5000);
 addEventListener('resize',()=>{if(cur==='amb')aFit();});
 aDraw();
@@ -1560,7 +1630,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 26 版';
+const VER='第 27 版';
 if('serviceWorker' in navigator){
   /* 有新版時，手機換好存檔後自動重新載入一次 */
   const had=!!navigator.serviceWorker.controller;let reloaded=false;

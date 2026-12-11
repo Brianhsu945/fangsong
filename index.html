@@ -123,6 +123,9 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 #cy{touch-action:none;border-radius:18px;display:block}
 #yuMsg{color:var(--glass);font-weight:700;min-height:44px;text-align:center;white-space:pre-line;line-height:1.4;margin:8px 6px 0;font-size:14px}
 #fish .row{margin-top:8px}#fish .row .btn{padding:10px 28px}
+#cz{touch-action:none;display:block;border-radius:50%}
+#zdMsg{color:var(--glass);font-weight:700;text-align:center;margin:8px 6px 0;font-size:15px}
+#beads .row{gap:8px;margin-top:8px}#beads .row .btn{padding:10px 12px}
 #catch .row{gap:8px;margin-top:8px}#catch .row .btn{padding:10px 14px}
 #nkTop{margin-top:2px}
 #nkSeq{display:flex;gap:6px;justify-content:center;align-items:center;min-height:34px;margin-top:10px;font-weight:800;font-size:19px;color:var(--soft)}
@@ -271,6 +274,11 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
     <div id="yuMsg"></div>
     <div class="row"><button class="btn" id="yuBtn">開始</button></div>
   </section>
+  <section id="beads" hidden>
+    <canvas id="cz"></canvas>
+    <div id="zdMsg"></div>
+    <div class="row"><button class="btn ghost" id="zdAuto">自動轉：關</button><button class="btn ghost" id="zdNum">珠珠：中</button><button class="btn ghost" id="zdTone">音色：木琴</button></div>
+  </section>
   <section id="amb" hidden>
     <canvas id="ca"></canvas>
     <div id="aGrid"></div>
@@ -334,7 +342,7 @@ section{position:absolute;inset:0;display:flex;flex-direction:column;align-items
 <script>
 {
 /* 全部遊戲放在選單裡；上方只放「選單」和最多三個我的最愛，點了馬上切換 */
-const GAMES=[['bubbles','泡泡'],['cards','翻牌'],['breath','呼吸'],['slide','拼圖'],['paint','塗色'],['sort','倒沙'],['snake','貪吃蛇'],['cover','蓋圓'],['tick','壓秒'],['beer','倒啤酒'],['rain','聽雨'],['crk','揉紙'],['ring','套圈圈'],['dog','搔癢柴犬'],['flip','丟水瓶'],['pizza','切披薩'],['amb','聽聲音'],['clap','數數拍手'],['catch','接水果'],['fish','撈魚']],GN=Object.fromEntries(GAMES);
+const GAMES=[['bubbles','泡泡'],['cards','翻牌'],['breath','呼吸'],['slide','拼圖'],['paint','塗色'],['sort','倒沙'],['snake','貪吃蛇'],['cover','蓋圓'],['tick','壓秒'],['beer','倒啤酒'],['rain','聽雨'],['crk','揉紙'],['ring','套圈圈'],['dog','搔癢柴犬'],['flip','丟水瓶'],['pizza','切披薩'],['amb','聽聲音'],['clap','數數拍手'],['catch','接水果'],['fish','撈魚'],['beads','珠珠盤']],GN=Object.fromEntries(GAMES);
 const navEl=document.querySelector('nav'),menu=document.getElementById('menu'),mGrid=document.getElementById('mGrid'),mTip=document.getElementById('mTip');
 let cur='bubbles',favs=['bubbles','breath','cards'];
 try{const f=JSON.parse(localStorage.getItem('favs')||'null');if(Array.isArray(f))favs=f.filter((x,i)=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(GN,x)&&f.indexOf(x)===i).slice(0,3);}catch(_){}
@@ -345,7 +353,7 @@ function navDraw(){const inF=favs.includes(cur);navEl.style.gridTemplateColumns=
   /* 現在玩的遊戲不在最愛裡時，在下面寫出名稱 */
   document.getElementById('curN').textContent=inF?'':GN[cur];}
 function menuDraw(){mGrid.innerHTML=GAMES.map(([t,n])=>{const f=favs.includes(t);return `<div class="mi${t===cur?' cur':''}"><button class="mg" data-t="${t}">${n}</button><button class="ms${f?' on':''}" data-f="${t}" aria-label="${f?'取消最愛':'加入最愛'}">${f?'★':'☆'}</button></div>`;}).join('');}
-function menuOpen(){resHide();snPause();qCancel();fCancel();ctPause();yuPause();if(nkSt==='run')nkReset();setTimeout(()=>brSnd(0),0);if(rnBed)rnBed.gain.setTargetAtTime(0,rnAC.currentTime,.2);if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
+function menuOpen(){resHide();snPause();qCancel();fCancel();ctPause();yuPause();zdStop();if(nkSt==='run')nkReset();setTimeout(()=>brSnd(0),0);if(rnBed)rnBed.gain.setTargetAtTime(0,rnAC.currentTime,.2);if(tkRun)tkIdle();if(brState==='pour'||brState==='settle')brNew();
   mTip.textContent='點 ☆ 加入我的最愛，最多 3 個，會出現在上方';menuDraw();menu.hidden=false;}
 /* 每一局結束的大結果牌：大大的表情、過關或再試一次、分數、星星，小朋友一眼看得懂。點一下畫面就收起來。
    lvl：0 再試一次、1 過關（一顆星）、2 很棒（兩顆星）、3 滿分（三顆星） */
@@ -390,7 +398,8 @@ function show(t){resHide();cur=t;navDraw();
   if(t==='amb'){aFit();aDraw();}
   if(t!=='clap'&&nkSt==='run')nkReset();
   if(t==='catch')ctFit();else ctPause();
-  if(t==='fish')yuFit();else yuPause();}
+  if(t==='fish')yuFit();else yuPause();
+  if(t==='beads')zdFit();else zdStop();}
 navEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='mOpen')menuOpen();else show(b.dataset.t);};
 mGrid.onclick=e=>{const f=e.target.closest('.ms');
   if(f){const t=f.dataset.f,i=favs.indexOf(t);
@@ -398,7 +407,7 @@ mGrid.onclick=e=>{const f=e.target.closest('.ms');
     try{localStorage.setItem('favs',JSON.stringify(favs));}catch(_){}
     mTip.textContent=favs.length?'我的最愛：'+favs.map(x=>GN[x]).join('、'):'還沒有我的最愛';menuDraw();navDraw();return;}
   const g=e.target.closest('.mg');if(g){menu.hidden=true;show(g.dataset.t);}};
-document.getElementById('mClose').onclick=()=>{menu.hidden=true;rnBedSet();dRun();zpGo();aGo();};
+document.getElementById('mClose').onclick=()=>{menu.hidden=true;rnBedSet();dRun();zpGo();aGo();zdGo();};
 navDraw();
 
 /* ---------- 泡泡 ---------- */
@@ -947,7 +956,7 @@ for(const n of['pointerup','pointercancel'])rc.addEventListener(n,()=>{rnDraggin
 rnTools.onclick=e=>{const b=e.target.closest('.tool');if(!b)return;rnAudio();rnTool=+b.dataset.i;rnTools.querySelectorAll('.tool').forEach((x,i)=>x.classList.toggle('on',i===rnTool));};
 rnAmt.onclick=()=>{rnAudio();rnA=(rnA+1)%RA.length;rnAmt.textContent='雨勢：'+RA[rnA][0];rnBedSet();};
 rnSnd.onclick=()=>{rnOn=!rnOn;rnSnd.textContent='聲音：'+(rnOn?'開':'關');rnAudio();if(rnMaster)rnMaster.gain.setTargetAtTime(rnOn?.9:0,rnAC.currentTime,.05);};
-document.addEventListener('visibilitychange',()=>{if(rnAC){if(document.hidden)rnAC.suspend().catch(()=>{});else if(cur==='rain'||cur==='beer'||cur==='crk'||cur==='dog'||aAny())rnAC.resume().catch(()=>{});}});
+document.addEventListener('visibilitychange',()=>{if(rnAC){if(document.hidden)rnAC.suspend().catch(()=>{});else if(cur==='rain'||cur==='beer'||cur==='crk'||cur==='dog'||cur==='beads'||aAny())rnAC.resume().catch(()=>{});}});
 addEventListener('resize',()=>{if(cur==='rain')rnFit();});
 /* ---------- 揉紙：點、滑或按住不同材質，紙面會被捏皺並發出聲音 ----------
    做法參考皺紙的研究：紙被捏時會裂成一塊塊平的小面，小面之間是折痕（山線、谷線）連成的網；
@@ -1714,6 +1723,74 @@ yuBtn.onclick=()=>{rnAudio();if(yuSt==='run'){yuPause();return;}if(yuSt==='ready
   yuC.addEventListener('pointercancel',()=>{yuDown=false;});}
 addEventListener('resize',()=>{if(cur==='fish')yuFit();});
 yuUI();
+/* ---------- 珠珠盤：圓盤裡釘了很多釘子，用手指轉動圓盤，珠珠會滾落、撞到釘子發出叮叮咚咚的聲音 ---------- */
+const zdC=document.getElementById('cz'),zdG=zdC.getContext('2d'),zdAutoB=document.getElementById('zdAuto'),zdNumB=document.getElementById('zdNum'),zdToneB=document.getElementById('zdTone'),zdMsg=document.getElementById('zdMsg');
+const ZD_AUTO=[['關',0],['慢',.6],['快',1.3]],ZD_NUM=[['少',12,.042],['中',24,.036],['多',40,.03]],ZD_TONE=['木琴','風鈴','竹筒'],ZD_PR=.022,ZD_G=3.2;
+const ZD_SC=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.51,1567.98,1760],ZD_COL=['#ff8a73','#ffd166','#7ed6c1','#6cb6ff','#b39cff','#ff9ec4','#a8e06a','#ffffff'];
+let zdW=0,zdA=0,zdOm=0,zdAI=0,zdNI=1,zdTI=0,zdPegs=[],zdB=[],zdRaf=0,zdLast=0,zdDrag=false,zdPA=0,zdHits=0,zdSndT=0,zdSndN=0,zdLT=0;
+try{const v=JSON.parse(localStorage.getItem('zdSet')||'null');if(Array.isArray(v)){zdNI=Math.max(0,Math.min(2,Math.floor(+v[0])||0));zdTI=Math.max(0,Math.min(2,Math.floor(+v[1])||0));}}catch(_){}
+/* 釘子：四圈，位置記成（距離圓心、角度），跟著圓盤一起轉；每根釘子有自己的音高 */
+{const R=[[.24,6],[.44,10],[.64,15],[.83,20]];let n=0;for(let i=0;i<R.length;i++)for(let j=0;j<R[i][1];j++){zdPegs.push({r:R[i][0],th:(j+(i%2)*.5)/R[i][1]*Math.PI*2,f:ZD_SC[(j*3+i*2)%ZD_SC.length]*(i>1?.5:1),fl:0,t:0});n++;}
+  /* 邊上八片小擋板（各兩根釘子）：圓盤轉動時把珠珠帶到高處，再讓它們滾下來穿過釘子 */
+  for(let k=0;k<8;k++)for(const r of[.955,.9])zdPegs.push({r,th:(k+.25)/8*Math.PI*2,f:ZD_SC[k%5]*.5,fl:0,t:0});}
+function zdFit(){const m=document.querySelector('main'),d=devicePixelRatio||1,w=Math.round(Math.max(180,Math.min(m.clientWidth*.94,440,m.clientHeight-150)));
+  if(w!==zdW){zdW=w;zdC.style.width=zdC.style.height=w+'px';zdC.width=zdC.height=w*d;zdG.setTransform(d,0,0,d,0,0);}if(!zdB.length)zdFill();zdDraw();zdGo();}
+function zdFill(){const n=ZD_NUM[zdNI][1],rb=ZD_NUM[zdNI][2];zdB=[];for(let i=0;i<n;i++){const a=Math.random()*7,r=Math.sqrt(Math.random())*.8;zdB.push({x:Math.cos(a)*r,y:Math.sin(a)*r,vx:0,vy:0,r:rb,c:ZD_COL[i%ZD_COL.length]});}}
+function zdUI(){zdAutoB.textContent='自動轉：'+ZD_AUTO[zdAI][0];zdNumB.textContent='珠珠：'+ZD_NUM[zdNI][0];zdToneB.textContent='音色：'+ZD_TONE[zdTI];zdMsg.textContent='用手指轉動圓盤，珠珠會滾下來敲到釘子';}
+function zdSave(){try{localStorage.setItem('zdSet',JSON.stringify([zdNI,zdTI]));}catch(_){}}
+/* 敲到釘子的聲音：撞得越用力越大聲；同一瞬間最多出幾個音，才不會糊成一團 */
+function zdDing(p,imp,now){if(imp<.12)return;zdHits++;p.fl=Math.max(p.fl,Math.min(1,imp*1.5));if(imp<.4||now-p.t<.14)return;p.t=now;
+  try{if(!rnAC||rnAC.state!=='running')return;const t=rnAC.currentTime;if(t-zdSndT>.12){zdSndT=t;zdSndN=0;}if(++zdSndN>3)return;const v=Math.min(.13,.03+imp*.05);
+    if(zdTI===0){rnTone(p.f,v,.32,t,'sine');rnTone(p.f*4,v*.25,.07,t,'sine');}
+    else if(zdTI===1){rnTone(p.f*2,v*.7,1.1,t,'sine');rnTone(p.f*2*2.76,v*.22,.6,t,'sine');}
+    else{rnTone(p.f*.5,v*1.1,.12,t,'triangle');rnBurst('bandpass',p.f*1.5,6,v*1.6,.05,t);}}catch(_){}}
+function zdStep(dt,now){const ca=Math.cos(zdA),sa=Math.sin(zdA),om=zdOm;
+  for(const b of zdB){b.vy+=ZD_G*dt;b.vx*=1-.25*dt;b.vy*=1-.25*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+    /* 釘子（跟著圓盤轉，所以釘子本身有速度） */
+    for(const p of zdPegs){const px=p.r*(Math.cos(p.th)*ca-Math.sin(p.th)*sa),py=p.r*(Math.sin(p.th)*ca+Math.cos(p.th)*sa),dx=b.x-px,dy=b.y-py,m=b.r+ZD_PR,d2=dx*dx+dy*dy;
+      if(d2<m*m&&d2>1e-9){const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,pvx=-om*py,pvy=om*px;b.x=px+nx*m;b.y=py+ny*m;const rvx=b.vx-pvx,rvy=b.vy-pvy,vn=rvx*nx+rvy*ny;
+        if(vn<0){const k=vn<-.35?1.5:1;b.vx=rvx-k*vn*nx+pvx;b.vy=rvy-k*vn*ny+pvy;zdDing(p,-vn,now);}}}
+    /* 圓盤的邊：會彈一點，也會被轉動的邊帶著走 */
+    const d=Math.hypot(b.x,b.y),lim=1-b.r;if(d>lim){const nx=b.x/d,ny=b.y/d;b.x=nx*lim;b.y=ny*lim;const wvx=-om*b.y,wvy=om*b.x,rvx=b.vx-wvx,rvy=b.vy-wvy,vn=rvx*nx+rvy*ny;
+      if(vn>0){const tx=b.vx-vn*nx,ty=b.vy-vn*ny,k=vn>.35?.3:0;b.vx=tx+(wvx-tx)*.03-k*vn*nx;b.vy=ty+(wvy-ty)*.03-k*vn*ny;}}}
+  /* 珠珠互相碰到就推開 */
+  for(let i=0;i<zdB.length;i++)for(let j=i+1;j<zdB.length;j++){const a=zdB[i],b=zdB[j],dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r,d2=dx*dx+dy*dy;
+    if(d2<m*m&&d2>1e-9){const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,o=(m-d)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;const vn=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(vn<0){const k=(vn<-.35?.7:.5)*vn;a.vx+=k*nx;a.vy+=k*ny;b.vx-=k*nx;b.vy-=k*ny;}}}}
+function zdDraw(){const g=zdG,W=zdW;if(!W)return;const R=W*.47,cx=W/2,cy=W/2,S=R*.94;g.clearRect(0,0,W,W);
+  /* 木頭外框、深色盤面 */
+  let gr=g.createRadialGradient(cx,cy,R*.9,cx,cy,R);gr.addColorStop(0,'#8a5a2e');gr.addColorStop(.5,'#d19a5b');gr.addColorStop(1,'#7a4c24');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+  gr=g.createRadialGradient(cx-S*.3,cy-S*.35,S*.1,cx,cy,S);gr.addColorStop(0,'#24567a');gr.addColorStop(1,'#0f2f47');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,S,0,7);g.fill();
+  /* 盤面上的花紋會跟著轉，才看得出圓盤在動 */
+  g.save();g.translate(cx,cy);g.rotate(zdA);g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=2;for(let i=0;i<4;i++){g.beginPath();g.arc(0,0,S*[.24,.44,.64,.83][i],0,7);g.stroke();}
+  g.fillStyle='rgba(255,209,102,.8)';g.beginPath();g.arc(0,-S*.955,S*.022,0,7);g.fill();
+  for(const p of zdPegs){const x=Math.cos(p.th)*p.r*S,y=Math.sin(p.th)*p.r*S,r=ZD_PR*S;if(p.fl>0){g.fillStyle=`rgba(255,240,170,${p.fl*.55})`;g.beginPath();g.arc(x,y,r*2.6,0,7);g.fill();}
+    g.fillStyle=p.fl>.2?'#fff3b0':'#cfd8e3';g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+  g.restore();
+  /* 釘子的反光不跟著轉 */
+  g.fillStyle='rgba(255,255,255,.8)';const ca=Math.cos(zdA),sa=Math.sin(zdA);for(const p of zdPegs){const px=p.r*(Math.cos(p.th)*ca-Math.sin(p.th)*sa),py=p.r*(Math.sin(p.th)*ca+Math.cos(p.th)*sa);g.beginPath();g.arc(cx+px*S-ZD_PR*S*.3,cy+py*S-ZD_PR*S*.3,ZD_PR*S*.32,0,7);g.fill();}
+  for(const b of zdB){const x=cx+b.x*S,y=cy+b.y*S,r=b.r*S;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.arc(x+r*.15,y+r*.22,r,0,7);g.fill();
+    const q=g.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);q.addColorStop(0,'#fff');q.addColorStop(.25,b.c);q.addColorStop(1,b.c);g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='rgba(0,0,0,.18)';g.lineWidth=1;g.stroke();}
+  /* 玻璃蓋的反光 */
+  g.strokeStyle='rgba(255,255,255,.1)';g.lineWidth=S*.05;g.lineCap='round';g.beginPath();g.arc(cx,cy,S*.86,3.5,4.5);g.stroke();
+  zdC.dataset.a=zdA.toFixed(3);zdC.dataset.h=zdHits;zdC.dataset.n=zdB.length;zdC.dataset.e=zdB.reduce((s,b)=>s+Math.hypot(b.vx,b.vy),0).toFixed(2);zdC.dataset.out=zdB.filter(b=>!(Math.hypot(b.x,b.y)<=1.001)).length;}
+function zdLoop(ts){const dt=Math.min(.05,(ts-zdLast)/1000||0);zdLast=ts;
+  if(zdDrag&&performance.now()-zdLT>80)zdOm=0;
+  if(!zdDrag){const tg=ZD_AUTO[zdAI][1];if(tg)zdOm+=(tg-zdOm)*Math.min(1,dt*3);else zdOm*=Math.exp(-dt*1.6);if(Math.abs(zdOm)<.002)zdOm=0;zdA+=zdOm*dt;}
+  const n=4,now=ts/1000;for(let i=0;i<n;i++)zdStep(dt/n,now);for(const p of zdPegs)if(p.fl>0)p.fl=Math.max(0,p.fl-dt*4);zdDraw();
+  if(cur==='beads'&&menu.hidden&&!document.hidden)zdRaf=requestAnimationFrame(zdLoop);else zdRaf=0;}
+function zdGo(){if(!zdRaf&&cur==='beads'){zdLast=performance.now();zdRaf=requestAnimationFrame(zdLoop);}}
+function zdStop(){zdDrag=false;}
+/* 手指繞著圓心拖，圓盤就跟著轉；放開後會順著慣性再轉一下 */
+{const ang=e=>{const r=zdC.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);};
+  zdC.addEventListener('pointerdown',e=>{e.preventDefault();rnAudio();zdDrag=true;zdPA=ang(e);zdOm=0;zdLT=performance.now();try{zdC.setPointerCapture(e.pointerId);}catch(_){}zdGo();});
+  zdC.addEventListener('pointermove',e=>{if(!zdDrag)return;const a=ang(e);let d=a-zdPA;if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;zdPA=a;zdA+=d;const n=performance.now(),dt=Math.max(.008,(n-zdLT)/1000);zdLT=n;zdOm=Math.max(-5,Math.min(5,zdOm*.5+d/dt*.5));});
+  for(const n of['pointerup','pointercancel'])zdC.addEventListener(n,()=>{if(zdDrag&&performance.now()-zdLT>120)zdOm=0;zdDrag=false;});}
+zdAutoB.onclick=()=>{rnAudio();zdAI=(zdAI+1)%ZD_AUTO.length;zdUI();zdGo();};
+zdNumB.onclick=()=>{rnAudio();zdNI=(zdNI+1)%ZD_NUM.length;zdFill();zdSave();zdUI();zdGo();};
+zdToneB.onclick=()=>{rnAudio();zdTI=(zdTI+1)%ZD_TONE.length;zdSave();zdUI();};
+addEventListener('resize',()=>{if(cur==='beads')zdFit();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur==='beads'&&menu.hidden)zdGo();else zdStop();});
+zdUI();
 aTick=setInterval(()=>{if(aEnd&&Date.now()>=aEnd)aAllOff(4);else if(aEnd&&cur==='amb')aDraw();},5000);
 addEventListener('resize',()=>{if(cur==='amb')aFit();});
 aDraw();
@@ -1736,21 +1813,32 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 /* ---------- 離線存檔 ---------- */
 {
 const off=document.getElementById('off');
-let tipT=0;function tip(s){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),5000);}
-const VER='第 28 版';
+let tipT=0;function tip(s,ms){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),ms||5000);}
+const VER='第 29 版',VN=+VER.replace(/\D/g,'');
 if('serviceWorker' in navigator){
+  const SW=navigator.serviceWorker;let reloaded=false,busy=false;const had=!!SW.controller;
+  function reload(){if(!reloaded){reloaded=true;location.reload();}}
   /* 有新版時，手機換好存檔後自動重新載入一次 */
-  const had=!!navigator.serviceWorker.controller;let reloaded=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload();}});
-  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
-    tip((navigator.onLine?'✓ 已存到手機，可離線使用':'✓ 離線模式')+'（'+VER+'）');
+  SW.addEventListener('controllerchange',()=>{if(had)reload();});
+  /* 繞過所有暫存，直接問線上現在是第幾版 */
+  async function remoteVer(){const r=await fetch('sw.js?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const m=(await r.text()).match(/fangsong-v(\d+)/);if(!m)throw 0;return +m[1];}
+  /* manual：使用者按了「檢查更新」。線上比較新就用新的網址強制重新下載整包，成功、失敗都會寫出來 */
+  async function check(manual){if(busy)return;busy=true;
+    try{if(!navigator.onLine){if(manual)tip('現在沒有網路，連網後再試');return;}
+      if(manual)tip('檢查中…');const rv=await remoteVer();
+      if(rv<=VN){if(manual)tip('已是最新版（'+VER+'）');return;}
+      tip('找到第 '+rv+' 版，下載中…請不要關掉',90000);
+      const reg=await SW.register('sw.js?v='+rv+(manual?'&t='+Date.now():'')),w=reg.installing||reg.waiting;
+      if(!w){if(manual)tip('下載沒有完成，請再按一次「檢查更新」',8000);else off.classList.remove('show');return;}
+      await new Promise(done=>{w.addEventListener('statechange',()=>{
+        if(w.state==='activated'){tip('更新好了，重新開啟中…');done();setTimeout(reload,300);}
+        else if(w.state==='redundant'){tip('下載沒有完成，請再按一次「檢查更新」',8000);done();}});
+        if(w.state==='activated'){done();reload();}});
+    }catch(_){if(manual)tip('這次沒檢查到，稍後再試');}finally{busy=false;}}
+  SW.getRegistration().then(r=>r||SW.register('sw.js')).then(()=>SW.ready).then(()=>{
+    tip((navigator.onLine?'✓ 已存到手機，可離線使用':'✓ 離線模式')+'（'+VER+'）');if(navigator.onLine)setTimeout(()=>check(false),3000);
   }).catch(()=>tip('這個瀏覽器不支援離線使用'));
-  document.getElementById('upd').onclick=async()=>{
-    if(!navigator.onLine){tip('現在沒有網路，連網後再試');return;}
-    tip('檢查中…');
-    try{const reg=await navigator.serviceWorker.getRegistration();await reg.update();
-      tip(reg.installing||reg.waiting?'找到新版，更新中…':'已是最新版（'+VER+'）');}
-    catch(_){tip('這次沒檢查到，稍後再試');}};
+  document.getElementById('upd').onclick=()=>check(true);
 }else tip('這個瀏覽器不支援離線使用');
 }
 </script>

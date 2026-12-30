@@ -1814,7 +1814,7 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 {
 const off=document.getElementById('off');
 let tipT=0;function tip(s,ms){off.textContent=s;off.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>off.classList.remove('show'),ms||5000);}
-const VER='第 29 版',VN=+VER.replace(/\D/g,'');
+const VER='第 30 版',VN=+VER.replace(/\D/g,'');
 if('serviceWorker' in navigator){
   const SW=navigator.serviceWorker;let reloaded=false,busy=false;const had=!!SW.controller;
   function reload(){if(!reloaded){reloaded=true;location.reload();}}
@@ -1835,9 +1835,31 @@ if('serviceWorker' in navigator){
         else if(w.state==='redundant'){tip('下載沒有完成，請再按一次「檢查更新」',8000);done();}});
         if(w.state==='activated'){done();reload();}});
     }catch(_){if(manual)tip('這次沒檢查到，稍後再試');}finally{busy=false;}}
-  SW.getRegistration().then(r=>r||SW.register('sw.js')).then(()=>SW.ready).then(()=>{
-    tip((navigator.onLine?'✓ 已存到手機，可離線使用':'✓ 離線模式')+'（'+VER+'）');if(navigator.onLine)setTimeout(()=>check(false),3000);
-  }).catch(()=>tip('這個瀏覽器不支援離線使用'));
+  /* 問存檔程式：這一版該存幾個檔、實際存了幾個（舊的存檔程式不會回答，當作不知道） */
+  function ask(){return new Promise(res=>{const t=setTimeout(()=>res(null),2500);
+    SW.ready.then(reg=>{const w=reg.active;if(!w){clearTimeout(t);res(null);return;}const ch=new MessageChannel();ch.port1.onmessage=e=>{clearTimeout(t);res(e.data);};w.postMessage('check',[ch.port2]);}).catch(()=>{clearTimeout(t);res(null);});});}
+  function okTip(){tip((navigator.onLine?'✓ 已存到手機，可離線使用':'✓ 離線模式')+'（'+VER+'）');
+    try{if((navigator.standalone||matchMedia('(display-mode: standalone)').matches)&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(_){}}
+  const NOT='還沒存好：請連上網路再開一次，等出現「已存到手機」',ING='正在把遊戲存到手機…請先不要關掉';
+  /* 第一次安裝：下載中要講，失敗要講，並自動再試一次 */
+  async function first(again){tip(ING,120000);
+    try{const reg=await SW.register('sw.js'),w=reg.installing||reg.waiting||reg.active;
+      if(w&&w.state!=='activated'&&w.state!=='redundant')await new Promise(done=>w.addEventListener('statechange',()=>{if(w.state==='activated'||w.state==='redundant')done();}));
+      if(!w||w.state==='redundant'){if(!again&&navigator.onLine){tip('有檔案沒下載成功，再試一次…',120000);setTimeout(()=>first(true),4000);}else tip(NOT,12000);return;}
+      await verify();
+    }catch(_){tip(NOT,12000);}}
+  /* 確認檔案真的都在；少了就在連網時自動補回（每次開啟最多補一次） */
+  async function verify(){const st=await ask();
+    if(!st||st.have>=st.need){okTip();if(navigator.onLine)setTimeout(()=>check(false),3000);return;}
+    let tried=0;try{tried=+sessionStorage.getItem('fixTry')||0;}catch(_){}
+    if(!navigator.onLine||tried>=1){tip(NOT,12000);return;}
+    try{sessionStorage.setItem('fixTry',tried+1);}catch(_){}
+    tip(ING,120000);
+    try{const reg=await SW.register('sw.js?v='+VN+'&t='+Date.now()),w=reg.installing||reg.waiting;
+      if(!w){tip(NOT,12000);return;}
+      w.addEventListener('statechange',async()=>{if(w.state==='activated'){const s2=await ask();if(s2&&s2.have>=s2.need)okTip();else tip(NOT,12000);}else if(w.state==='redundant')tip(NOT,12000);});
+    }catch(_){tip(NOT,12000);}}
+  SW.getRegistration().then(r=>r&&(r.active||r.installing||r.waiting)?SW.ready.then(verify):first(false)).catch(()=>tip('這個瀏覽器不支援離線使用'));
   document.getElementById('upd').onclick=()=>check(true);
 }else tip('這個瀏覽器不支援離線使用');
 }

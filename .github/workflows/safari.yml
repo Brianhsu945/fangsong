@@ -1,0 +1,32 @@
+name: Safari 離線檢查
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - sw.js
+      - manifest.webmanifest
+      - snd/**
+      - tests/**
+      - .github/workflows/safari.yml
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 安裝測試工具
+        run: python -m pip install --quiet selenium==4.27.1
+      - name: 開啟 Safari 自動化
+        run: sudo safaridriver --enable
+      - name: 用 Safari 檢查離線存檔
+        run: python tests/safari_check.py

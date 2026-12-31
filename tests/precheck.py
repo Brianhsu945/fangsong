@@ -48,6 +48,9 @@ chk('遊戲名稱沒有重複', len({g[1] for g in games}) == len(games))
 code = re.sub(r"/\*.*?\*/", '', html, flags=re.S); code = re.sub(r"(?m)^\s*//.*$", '', code); code = re.sub(r"<!--.*?-->", '', code, flags=re.S)
 bad = [w for w in ('失敗', '輸了', '治療', '療癒', '診斷', '治癒', '焦慮', '恐慌') if w in code + man]
 chk('沒有禁用詞（失敗、輸了、醫療宣稱）', not bad, bad)
+# 規格：App 內的畫面與文字不出現飛機、高空、窗外景色，也不用「緊張、害怕」稱呼使用者（「飛航模式」是手機設定的名稱，可以用）
+bad2 = [w for w in ('飛機', '機上', '高空', '窗外', '起飛', '降落', '亂流', '緊張', '害怕', '恐懼') if w in code + man]
+chk('畫面文字不提飛機與緊張', not bad2, bad2)
 
 # 五、同一句話、同一個數字出現在多處
 name = re.search(r'"name"\s*:\s*"([^"]+)"', man).group(1); title = re.search(r'<title>([^<]+)</title>', html).group(1); h1 = re.search(r'<h1[^>]*>([^<]+)</h1>', html).group(1)

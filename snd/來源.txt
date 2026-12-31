@@ -24,3 +24,9 @@ a_*.mp3    「聽聲音」的環境聲，都是 CC0 真實錄音（經 GitHub mo
            a_crickets  蟲鳴：「Crickets」，bruce965，https://freesound.org/s/403294/
            a_leaves    風吹樹葉：「Wind blowing through leaves」，chrillz3r，https://freesound.org/s/336652/
            a_chimes    風鈴：「wind_chimes」，minian89，https://freesound.org/s/217800/
+
+查證紀錄（2026-12-31）：上面 17 個 Freesound 原始頁面已逐一打開確認，頁面標示的授權都是「Creative Commons 0」。
+其中三個頁面現在顯示的上傳者名稱與上面記載不同（Freesound 帳號可以改名，連結與授權不受影響）：
+  316686 現為 Alex_hears_things（上面記 theneedle.tv）
+  336652 現為 giddster（上面記 chrillz3r）
+  363092 現顯示為 TheWoodlandN…（頁面上名稱被截斷；上面記 FractalStudios）

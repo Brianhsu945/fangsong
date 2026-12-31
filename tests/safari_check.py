@@ -112,13 +112,17 @@ try:
     time.sleep(1.5)
     d.refresh()
     s = {}
-    for _ in range(80):
+    # 自動檢查在每次開啟後 3 秒只做一次；沒換成新版就再重開一次（等於使用者下次打開），最多三次
+    for i in range(120):
         try:
             s = state(d)
         except Exception:
             s = {}
         if s.get('ver') == f'第 {nxt} 版':
             break
+        if i in (40, 80):
+            print('   還沒更新，重新開啟一次再等', flush=True)
+            d.refresh()
         time.sleep(0.5)
     check('四、有新版時自動更新', s.get('ver') == f'第 {nxt} 版', s)
 finally:

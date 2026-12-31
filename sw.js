@@ -1,6 +1,6 @@
 // 離線存檔：第一次連網打開時把整個遊戲存在手機，之後不連網也能開。
 // 改了遊戲內容就把版本號加一，手機下次連網時會自動換新。
-const VERSION = 'fangsong-v30';
+const VERSION = 'fangsong-v31';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png','./snd/paper.mp3','./snd/pour.mp3','./snd/laugh.mp3','./snd/a_rain.mp3','./snd/a_window.mp3','./snd/a_waves.mp3','./snd/a_river.mp3','./snd/a_fire.mp3','./snd/a_birds.mp3','./snd/a_crickets.mp3','./snd/a_leaves.mp3','./snd/a_chimes.mp3'];
 
 // 下載時在網址後面加上版本號，避免拿到中途暫存的舊檔；主頁還要確認真的是這一版，不是就當作沒下載成功，下次再試。
